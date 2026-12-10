@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.extension.ExtensionManager
@@ -21,9 +22,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import logcat.LogPriority
+import mihon.domain.manga.interactor.SeriesTitleMatch
 import mihon.domain.manga.model.toDomainManga
 import mihon.domain.track.interactor.SearchAlternativeTitles
 import tachiyomi.core.common.preference.toggle
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
@@ -242,9 +246,28 @@ abstract class SearchViewModel(
                         }
                         updateItem(source, result)
                     }
+
+                    val closest = SeriesTitleMatch.closest(found, titles) { it.title } ?: return@async
+                    val chapterCount = countChapters(source, closest) ?: return@async
+                    if (isActive) {
+                        updateItem(source, SearchItemResult.Success(found.toList(), chapterCount))
+                    }
                 }
             }
                 .awaitAll()
+        }
+    }
+
+    private suspend fun countChapters(source: Source, manga: Manga): Int? {
+        return try {
+            withContext(coroutineDispatcher) {
+                source.getMangaUpdate(manga.toSManga(), emptyList(), fetchDetails = false, fetchChapters = true)
+                    .chapters
+                    .size
+            }
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Couldn't count the chapters of ${manga.title} in ${source.name}" }
+            null
         }
     }
 
@@ -321,6 +344,8 @@ sealed interface SearchItemResult {
 
     data class Success(
         val result: List<Manga>,
+        /** Chapters of the result that best matches the searched titles, once they're fetched. */
+        val chapterCount: Int? = null,
     ) : SearchItemResult {
         val isEmpty: Boolean
             get() = result.isEmpty()

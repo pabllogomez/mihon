@@ -1,6 +1,5 @@
 package mihon.domain.manga.interactor
 
-import com.aallam.similarity.NormalizedLevenshtein
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.source.CatalogueSource
@@ -17,7 +16,6 @@ import kotlinx.coroutines.sync.withPermit
 import logcat.LogPriority
 import mihon.domain.manga.model.toDomainManga
 import mihon.domain.source.interactor.UpdateMangaFromRemote
-import mihon.domain.track.interactor.SearchAlternativeTitles
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
@@ -34,8 +32,6 @@ class FindMissingChapters(
     private val updateMangaFromRemote: UpdateMangaFromRemote,
     private val getChaptersByMangaId: GetChaptersByMangaId,
 ) {
-
-    private val similarity = NormalizedLevenshtein()
 
     data class Match(
         val manga: Manga,
@@ -95,29 +91,20 @@ class FindMissingChapters(
     }
 
     private suspend fun findClosestManga(source: CatalogueSource, titles: List<String>): SManga? {
-        val normalizedTitles = titles.map(SearchAlternativeTitles::normalize)
         var best: SManga? = null
         var bestScore = 0.0
         for (title in titles) {
             val results = source.getSearchManga(1, title, source.getFilterList()).mangas
             results.forEach { result ->
-                val resultTitle = SearchAlternativeTitles.normalize(result.title)
-                val score = normalizedTitles.maxOf { matchScore(it, resultTitle) }
+                val score = SeriesTitleMatch.score(result.title, titles)
                 if (score > bestScore) {
                     best = result
                     bestScore = score
                 }
             }
-            if (bestScore >= EXACT_MATCH_SIMILARITY) break
+            if (bestScore >= SeriesTitleMatch.EXACT_SIMILARITY) break
         }
-        return best.takeIf { bestScore >= MIN_MATCH_SIMILARITY }
-    }
-
-    private fun matchScore(title: String, resultTitle: String): Double {
-        val score = similarity.similarity(title, resultTitle)
-        // Sources often add other names or a subtitle to the title
-        val containsTitle = title.length >= MIN_CONTAINED_TITLE_LENGTH && title in resultTitle
-        return if (containsTitle) maxOf(score, CONTAINED_TITLE_SIMILARITY) else score
+        return best.takeIf { bestScore >= SeriesTitleMatch.MIN_SIMILARITY }
     }
 
     private suspend fun getEnabledSources(): List<CatalogueSource> {
@@ -130,11 +117,5 @@ class FindMissingChapters(
 
     companion object {
         private const val MAX_PARALLEL_SOURCES = 5
-
-        // Titles are compared without case, spaces or punctuation, so a close match is very likely the same series
-        private const val MIN_MATCH_SIMILARITY = 0.8
-        private const val EXACT_MATCH_SIMILARITY = 0.95
-        private const val CONTAINED_TITLE_SIMILARITY = 0.85
-        private const val MIN_CONTAINED_TITLE_LENGTH = 5
     }
 }

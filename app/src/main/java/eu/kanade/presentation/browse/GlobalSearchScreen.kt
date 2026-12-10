@@ -18,7 +18,9 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchViewModel
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.pluralStringResource
 
 @Composable
 fun GlobalSearchScreen(
@@ -96,7 +98,12 @@ internal fun GlobalSearchContent(
                     title = fromSourceId?.let {
                         "▶ ${source.name}".takeIf { source.id == fromSourceId }
                     } ?: source.name,
-                    subtitle = LocaleHelper.getLocalizedDisplayName(source.lang),
+                    subtitle = listOfNotNull(
+                        LocaleHelper.getLocalizedDisplayName(source.lang),
+                        (result as? SearchItemResult.Success)?.chapterCount?.let {
+                            pluralStringResource(MR.plurals.manga_num_chapters, it, it.toString())
+                        },
+                    ).joinToString(" • "),
                     onClick = { onClickSource(source) },
                     modifier = Modifier.animateItem(),
                 ) {
