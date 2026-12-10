@@ -100,6 +100,7 @@ import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.chapter.model.NoChaptersException
+import tachiyomi.domain.chapter.service.ChapterVolume
 import tachiyomi.domain.chapter.service.calculateChapterGap
 import tachiyomi.domain.chapter.service.getChapterSort
 import tachiyomi.domain.chapter.service.missingChaptersCount
@@ -1135,6 +1136,14 @@ class MangaViewModel(
         }
     }
 
+    fun organizeChapters() {
+        val manga = successState?.manga ?: return
+
+        appScope.launch {
+            setMangaChapterFlags.awaitSetNumberOrder(manga)
+        }
+    }
+
     fun setCurrentSettingsAsDefault(applyToExisting: Boolean) {
         val manga = successState?.manga ?: return
         viewModelScope.launch {
@@ -1345,12 +1354,18 @@ class MangaViewModel(
                 processedChapters.fastMap { it.chapter.chapterNumber }.missingChaptersCount()
             }
 
-            val chapterListItems by lazy {
-                if (hideMissingChapters) {
-                    return@lazy processedChapters
-                }
+            /** Whether chapters are ordered and named by number, which also splits them by volume. */
+            val isOrganized: Boolean
+                get() = manga.sorting == Manga.CHAPTER_SORTING_NUMBER &&
+                    manga.displayMode == Manga.CHAPTER_DISPLAY_NUMBER
 
-                processedChapters.insertSeparators { before, after ->
+            val chapterListItems by lazy {
+                val items = if (hideMissingChapters) processedChapters else withMissingCounts()
+                if (isOrganized) items.withVolumeHeaders() else items
+            }
+
+            private fun withMissingCounts(): List<ChapterList> {
+                return processedChapters.insertSeparators { before, after ->
                     val (lowerChapter, higherChapter) = if (manga.sortDescending()) {
                         after to before
                     } else {
@@ -1373,6 +1388,21 @@ class MangaViewModel(
                                 count = missingCount,
                             )
                         }
+                }
+            }
+
+            // Chapters whose names carry no volume, e.g. from a linked source, stay under the volume before them
+            private fun List<ChapterList>.withVolumeHeaders(): List<ChapterList> {
+                var currentVolume: Int? = null
+                return buildList {
+                    this@withVolumeHeaders.forEach { item ->
+                        val volume = (item as? ChapterList.Item)?.chapter?.name?.let(ChapterVolume::parse)
+                        if (volume != null && volume != currentVolume) {
+                            currentVolume = volume
+                            add(ChapterList.VolumeHeader(id = "${item.id}", volume = volume))
+                        }
+                        add(item)
+                    }
                 }
             }
 
@@ -1415,6 +1445,12 @@ sealed class ChapterList {
     data class MissingCount(
         val id: String,
         val count: Int,
+    ) : ChapterList()
+
+    @Immutable
+    data class VolumeHeader(
+        val id: String,
+        val volume: Int,
     ) : ChapterList()
 
     @Immutable
