@@ -444,7 +444,8 @@ private fun MangaScreenSmallImpl(
                             chapterCount = chapters.size,
                             missingChapterCount = state.missingChapterCount,
                             onClick = onFilterClicked,
-                            onOrganizeClick = onOrganizeClicked.takeIf { chapters.isNotEmpty() && !state.isOrganized },
+                            isOrganized = state.isOrganized,
+                            onOrganizeClick = onOrganizeClicked.takeIf { chapters.isNotEmpty() },
                         )
                     }
 
@@ -679,8 +680,8 @@ fun MangaScreenLargeImpl(
                                     chapterCount = chapters.size,
                                     missingChapterCount = state.missingChapterCount,
                                     onClick = onFilterButtonClicked,
-                                    onOrganizeClick = onOrganizeClicked
-                                        .takeIf { chapters.isNotEmpty() && !state.isOrganized },
+                                    isOrganized = state.isOrganized,
+                                    onOrganizeClick = onOrganizeClicked.takeIf { chapters.isNotEmpty() },
                                 )
                             }
 

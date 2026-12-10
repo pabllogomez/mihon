@@ -71,14 +71,22 @@ class SetMangaChapterFlags(
         )
     }
 
-    /** Orders and names chapters by number, which lines up chapters from sources that name them differently. */
+    /**
+     * Orders and names chapters by number, which lines up chapters from sources that name them differently, or back
+     * by the source's order and names.
+     */
     @IgnorableReturnValue
-    suspend fun awaitSetNumberOrder(manga: Manga): Boolean {
+    suspend fun awaitSetOrganized(manga: Manga, organized: Boolean): Boolean {
+        val (sorting, display) = if (organized) {
+            Manga.CHAPTER_SORTING_NUMBER to Manga.CHAPTER_DISPLAY_NUMBER
+        } else {
+            Manga.CHAPTER_SORTING_SOURCE to Manga.CHAPTER_DISPLAY_NAME
+        }
         return mangaRepository.update(
             MangaUpdate(manga.id) {
                 chapterFlags = manga.chapterFlags
-                    .setFlag(Manga.CHAPTER_SORTING_NUMBER, Manga.CHAPTER_SORTING_MASK)
-                    .setFlag(Manga.CHAPTER_DISPLAY_NUMBER, Manga.CHAPTER_DISPLAY_MASK)
+                    .setFlag(sorting, Manga.CHAPTER_SORTING_MASK)
+                    .setFlag(display, Manga.CHAPTER_DISPLAY_MASK)
             },
         )
     }

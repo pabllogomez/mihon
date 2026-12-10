@@ -80,6 +80,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
+import mihon.domain.manga.interactor.FindChapterVolumes
 import mihon.domain.manga.interactor.FindMissingChapters
 import mihon.domain.manga.interactor.MergeIntoLibraryManga
 import mihon.domain.source.interactor.UpdateMangaFromRemote
@@ -141,6 +142,7 @@ class MangaViewModel(
     private val setLinkedManga: SetLinkedManga,
     private val searchAlternativeTitles: SearchAlternativeTitles,
     private val findMissingChapters: FindMissingChapters,
+    private val findChapterVolumes: FindChapterVolumes,
     private val mergeIntoLibraryManga: MergeIntoLibraryManga,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getAvailableScanlators: GetAvailableScanlators,
@@ -207,6 +209,8 @@ class MangaViewModel(
     private val dialog = MutableStateFlow<Dialog?>(null)
 
     private val isRefreshingData = MutableStateFlow(false)
+
+    private val chapterVolumes = MutableStateFlow(emptyMap<Double, Int>())
 
     private val downloadStates = MutableStateFlow(emptyMap<Long, Download.State>())
 
@@ -298,13 +302,13 @@ class MangaViewModel(
         mangaAndChapters,
         scanlators,
         trackers,
-        combine(selectedChapterIds, queuedDownloadStates.pausedWhileUnsubscribed(), ::Pair),
+        combine(selectedChapterIds, queuedDownloadStates.pausedWhileUnsubscribed(), chapterVolumes, ::Triple),
         combine(dialog, isRefreshingData, basePreferences.downloadedOnly.changes(), ::Triple),
     ) {
             mangaAndChapters,
             (availableScanlators, excludedScanlators),
             (trackingCount, hasLoggedInTrackers),
-            (selectedIds, downloads),
+            (selectedIds, downloads, volumesByChapter),
             (dialog, isRefreshingData, downloadedOnly),
         ->
         State.Success(
@@ -330,6 +334,7 @@ class MangaViewModel(
             dialog = dialog,
             hideMissingChapters = hideMissingChapters,
             downloadedOnly = downloadedOnly,
+            chapterVolumes = volumesByChapter,
         )
     }
         // Composition would otherwise build these on first read, on the main thread, for every new state
@@ -1136,11 +1141,21 @@ class MangaViewModel(
         }
     }
 
-    fun organizeChapters() {
-        val manga = successState?.manga ?: return
+    fun toggleOrganized() {
+        val state = successState ?: return
 
         appScope.launch {
-            setMangaChapterFlags.awaitSetNumberOrder(manga)
+            setMangaChapterFlags.awaitSetOrganized(state.manga, organized = !state.isOrganized)
+        }
+    }
+
+    fun loadChapterVolumes() {
+        val state = successState?.takeIf { it.isOrganized } ?: return
+        // Linked entries are often listed under the series' name in other languages
+        val titles = (listOf(state.manga) + state.linkedManga).map { it.title }.distinct()
+
+        viewModelScope.launch(Dispatchers.IO) {
+            chapterVolumes.value = findChapterVolumes.await(titles)
         }
     }
 
@@ -1324,6 +1339,8 @@ class MangaViewModel(
             val dialog: Dialog? = null,
             val hideMissingChapters: Boolean = false,
             val downloadedOnly: Boolean = false,
+            /** The volume of each chapter number on MangaDex, trusted over chapter names since sources differ. */
+            val chapterVolumes: Map<Double, Int> = emptyMap(),
         ) : State {
             val processedChapters by lazy {
                 chapters.applyFilters(manga).toList()
@@ -1396,7 +1413,8 @@ class MangaViewModel(
                 var currentVolume: Int? = null
                 return buildList {
                     this@withVolumeHeaders.forEach { item ->
-                        val volume = (item as? ChapterList.Item)?.chapter?.name?.let(ChapterVolume::parse)
+                        val chapter = (item as? ChapterList.Item)?.chapter
+                        val volume = chapter?.let { chapterVolumes[it.chapterNumber] ?: ChapterVolume.parse(it.name) }
                         if (volume != null && volume != currentVolume) {
                             currentVolume = volume
                             add(ChapterList.VolumeHeader(id = "${item.id}", volume = volume))

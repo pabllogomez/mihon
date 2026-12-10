@@ -26,7 +26,8 @@ fun ChapterHeader(
     chapterCount: Int?,
     missingChapterCount: Int,
     onClick: () -> Unit,
-    /** Orders the chapters by number, or null when they already are. */
+    isOrganized: Boolean,
+    /** Switches between the source's chapter order and one by number, or null when there's nothing to order. */
     onOrganizeClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -53,7 +54,12 @@ fun ChapterHeader(
             )
             if (onOrganizeClick != null) {
                 TextButton(enabled = enabled, onClick = onOrganizeClick) {
-                    Text(text = stringResource(MR.strings.action_organize_chapters))
+                    val label = if (isOrganized) {
+                        MR.strings.action_original_chapter_order
+                    } else {
+                        MR.strings.action_organize_chapters
+                    }
+                    Text(text = stringResource(label))
                 }
             }
         }
