@@ -260,6 +260,25 @@
 
     <string name="pref_category_security">Security and privacy</string>
     <string name="pref_security">Security</string>
+    <string name="secret_area">Secret area</string>
+    <string name="secret_area_summary">Hide entries and categories behind a PIN of their own, apart from your phone\'s lock</string>
+    <string name="secret_area_how_to">Long press the Library title to open or close the secret area. It closes by itself when you leave the app. While it\'s open, mark an entry secret from its menu, or a category with the lock in Categories.</string>
+    <string name="secret_area_create_pin">Create PIN</string>
+    <string name="secret_area_change_pin">Change PIN</string>
+    <string name="secret_area_turn_off">Turn off secret area</string>
+    <string name="secret_area_turn_off_summary">Removes the PIN and makes every secret entry and category visible again</string>
+    <string name="secret_area_enter_pin">Secret area PIN</string>
+    <string name="secret_area_pin">PIN</string>
+    <string name="secret_area_new_pin">New PIN</string>
+    <string name="secret_area_repeat_pin">Repeat the PIN</string>
+    <string name="secret_area_pin_rules">Use 4 to 8 digits</string>
+    <string name="secret_area_pins_differ">The PINs don\'t match</string>
+    <string name="secret_area_wrong_pin">Wrong PIN</string>
+    <string name="secret_area_blocked">Too many attempts. Try again in %1$d seconds</string>
+    <string name="secret_area_closed">Secret area closed</string>
+    <string name="secret_area_created">Secret area created</string>
+    <string name="action_mark_secret">Mark as secret</string>
+    <string name="action_unmark_secret">Unmark as secret</string>
     <string name="pref_firebase">Analytics and Crash logs</string>
 
     <string name="lock_with_biometrics">Require unlock</string>

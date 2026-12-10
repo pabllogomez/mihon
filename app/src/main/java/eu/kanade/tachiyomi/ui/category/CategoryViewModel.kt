@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mihon.core.metro.AppCoroutineScope
+import mihon.feature.secretarea.SecretArea
 import tachiyomi.domain.category.interactor.CreateCategoryWithName
 import tachiyomi.domain.category.interactor.DeleteCategory
 import tachiyomi.domain.category.interactor.GetCategories
@@ -37,6 +38,7 @@ import kotlin.time.Duration.Companion.seconds
 class CategoryViewModel(
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val getCategories: GetCategories,
+    private val secretArea: SecretArea,
     private val createCategoryWithName: CreateCategoryWithName,
     private val deleteCategory: DeleteCategory,
     private val reorderCategory: ReorderCategory,
@@ -48,13 +50,24 @@ class CategoryViewModel(
 
     private val dialog = MutableStateFlow<CategoryDialog?>(null)
 
+    // Only an open secret area offers the marks, so nothing shows that it exists while it's closed
+    private val secretCategoryIds = combine(
+        secretArea.isSetUp,
+        secretArea.isUnlocked,
+        secretArea.secretCategoryIds,
+    ) { isSetUp, isUnlocked, secretCategoryIds ->
+        secretCategoryIds.takeIf { isSetUp && isUnlocked }
+    }
+
     val state: StateFlow<CategoryScreenState> = combine(
-        getCategories.subscribe(),
+        secretArea.withoutHiddenCategories(getCategories.subscribe()),
         dialog,
-    ) { categories, dialog ->
+        secretCategoryIds,
+    ) { categories, dialog, secretCategoryIds ->
         CategoryScreenState.Success(
             categories = categories.filterNot(Category::isSystemCategory),
             dialog = dialog,
+            secretCategoryIds = secretCategoryIds,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), CategoryScreenState.Loading)
@@ -100,6 +113,11 @@ class CategoryViewModel(
         this.dialog.update { dialog }
     }
 
+    fun toggleSecret(category: Category) {
+        val secretCategoryIds = (state.value as? CategoryScreenState.Success)?.secretCategoryIds ?: return
+        secretArea.setCategorySecret(category.id, secret = category.id !in secretCategoryIds)
+    }
+
     fun dismissDialog() {
         dialog.update { null }
     }
@@ -125,6 +143,8 @@ sealed interface CategoryScreenState {
     data class Success(
         val categories: List<Category>,
         val dialog: CategoryDialog? = null,
+        /** The secret categories, or null while the secret area is closed. */
+        val secretCategoryIds: Set<Long>? = null,
     ) : CategoryScreenState {
 
         val isEmpty: Boolean

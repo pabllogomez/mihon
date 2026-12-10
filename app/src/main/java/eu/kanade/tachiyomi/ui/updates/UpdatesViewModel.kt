@@ -48,6 +48,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
+import mihon.feature.secretarea.SecretArea
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.util.lang.SubscriberGate
 import tachiyomi.core.common.util.lang.pausedWhileUnsubscribed
@@ -81,6 +82,7 @@ class UpdatesViewModel(
     private val getChapter: GetChapter,
     private val libraryPreferences: LibraryPreferences,
     private val updatesPreferences: UpdatesPreferences,
+    private val secretArea: SecretArea,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -181,8 +183,10 @@ class UpdatesViewModel(
         getUpdatesItemPreferenceFlow().distinctUntilChanged { old, new ->
             old.filterDownloaded == new.filterDownloaded
         },
-    ) { updates, _, _, itemPreferences ->
+        secretArea.hiddenMangaIds,
+    ) { updates, _, _, itemPreferences, hiddenMangaIds ->
         updates
+            .filter { it.mangaId !in hiddenMangaIds }
             .toUpdateItems()
             .applyFilters(itemPreferences)
     }

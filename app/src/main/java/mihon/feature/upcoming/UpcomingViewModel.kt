@@ -30,6 +30,7 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.yearMonth
 import mihon.domain.upcoming.interactor.GetUpcomingManga
+import mihon.feature.secretarea.SecretArea
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.lang.SubscriberGate
 import tachiyomi.domain.category.interactor.GetCategories
@@ -46,6 +47,7 @@ class UpcomingViewModel(
     private val getUpcomingManga: GetUpcomingManga,
     val getCategories: GetCategories,
     val upcomingPreferences: UpcomingPreferences,
+    val secretArea: SecretArea,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -80,6 +82,7 @@ class UpcomingViewModel(
                 includedCategories = it.filterIncludedCategories,
             )
         }
+        .combine(secretArea.hiddenMangaIds) { upcoming, hiddenMangaIds -> upcoming.filter { it.id !in hiddenMangaIds } }
         .distinctUntilChanged()
         .map { it.toUpcomingUIModels() }
         .flowOn(Dispatchers.Default)

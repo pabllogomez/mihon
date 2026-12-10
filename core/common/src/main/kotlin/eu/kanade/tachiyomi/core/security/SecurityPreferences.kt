@@ -26,6 +26,17 @@ class SecurityPreferences(
 
     val hideNotificationContent: Preference<Boolean> = preferenceStore.getBoolean("hide_notification_content", false)
 
+    /** The salt and hash of the secret area's PIN, empty while the secret area isn't set up. */
+    val secretAreaPin: Preference<String> = preferenceStore.getString(Preference.privateKey("secret_area_pin"), "")
+
+    val secretMangaIds: Preference<Set<String>> = preferenceStore.getStringSet(
+        Preference.privateKey("secret_manga_ids"),
+    )
+
+    val secretCategoryIds: Preference<Set<String>> = preferenceStore.getStringSet(
+        Preference.privateKey("secret_category_ids"),
+    )
+
     /**
      * For app lock. Will be set when there is a pending timed lock.
      * Otherwise, this pref should be deleted.

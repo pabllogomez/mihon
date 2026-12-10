@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -35,6 +36,7 @@ import kotlinx.coroutines.plus
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.manga.interactor.MergeIntoLibraryManga
+import mihon.feature.secretarea.SecretArea
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.mapAsCheckboxState
 import tachiyomi.core.common.util.lang.SubscriberGate
@@ -72,6 +74,7 @@ class HistoryViewModel(
     private val setMangaCategories: SetMangaCategories,
     private val updateManga: UpdateManga,
     private val sourceManager: SourceManager,
+    private val secretArea: SecretArea,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -87,7 +90,9 @@ class HistoryViewModel(
 
     private val history = searchQuery
         .flatMapLatest { query ->
-            getHistory.subscribe(query ?: "")
+            combine(getHistory.subscribe(query ?: ""), secretArea.hiddenMangaIds) { history, hiddenMangaIds ->
+                history.filter { it.mangaId !in hiddenMangaIds }
+            }
                 .distinctUntilChanged()
                 .catch { error ->
                     logcat(LogPriority.ERROR, error)
@@ -121,7 +126,11 @@ class HistoryViewModel(
     }
 
     suspend fun getNextChapter(): Chapter? {
-        return getNextChapters.await(onlyUnread = false).firstOrNull()
+        val hiddenMangaIds = secretArea.hiddenMangaIds.first()
+        if (hiddenMangaIds.isEmpty()) return getNextChapters.await(onlyUnread = false).firstOrNull()
+        // The last chapter read may belong to a secret entry, so resume the latest one that isn't
+        val latest = getHistory.subscribe("").first().firstOrNull { it.mangaId !in hiddenMangaIds } ?: return null
+        return getNextChapters.await(latest.mangaId, latest.chapterId, onlyUnread = false).firstOrNull()
     }
 
     fun getNextChapterForManga(mangaId: Long, chapterId: Long) {
@@ -169,7 +178,7 @@ class HistoryViewModel(
      * @return List of categories, not including the default category
      */
     suspend fun getCategories(): List<Category> {
-        return getCategories.await().filterNot { it.isSystemCategory }
+        return secretArea.withoutHiddenCategories(getCategories.await()).filterNot { it.isSystemCategory }
     }
 
     private fun moveMangaToCategory(mangaId: Long, categories: Category?) {

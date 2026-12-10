@@ -37,6 +37,8 @@ fun MangaToolbar(
     onClickRefresh: () -> Unit,
     onClickMigrate: (() -> Unit)?,
     onClickEditNotes: () -> Unit,
+    isSecret: Boolean,
+    onClickToggleSecret: (() -> Unit)?,
 
     // For action mode
     actionModeCounter: Int,
@@ -146,6 +148,18 @@ fun MangaToolbar(
                             onClick = onClickEditNotes,
                         ),
                     )
+                    if (onClickToggleSecret != null) {
+                        add(
+                            AppBar.OverflowAction(
+                                title = if (isSecret) {
+                                    stringResource(MR.strings.action_unmark_secret)
+                                } else {
+                                    stringResource(MR.strings.action_mark_secret)
+                                },
+                                onClick = onClickToggleSecret,
+                            ),
+                        )
+                    }
                 },
             )
         },

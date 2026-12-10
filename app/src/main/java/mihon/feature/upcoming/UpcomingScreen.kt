@@ -75,7 +75,9 @@ private fun ColumnScope.CategoryFilterSheet(
 
     HorizontalDivider(modifier = Modifier.padding(MaterialTheme.padding.extraSmall))
 
-    val allCategories by viewModel.getCategories.subscribe().collectAsState(initial = emptyList())
+    val allCategories by remember {
+        viewModel.secretArea.withoutHiddenCategories(viewModel.getCategories.subscribe())
+    }.collectAsState(initial = emptyList())
 
     if (allCategories.isEmpty()) {
         LoadingScreen(modifier = Modifier.padding(16.dp))

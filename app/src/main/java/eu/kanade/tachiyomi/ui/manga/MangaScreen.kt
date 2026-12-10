@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,9 +49,12 @@ import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.app.di.appGraph
 import mihon.core.navigation.BrowseSourceRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalSearchRoute
@@ -88,6 +92,15 @@ fun MangaScreen(
         }
 
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    val secretArea = remember { context.appGraph.secretArea }
+    // Only an open secret area offers the marks, so nothing shows that it exists while it's closed
+    val isSecretAreaOpen by remember {
+        combine(secretArea.isSetUp, secretArea.isUnlocked) { isSetUp, isUnlocked -> isSetUp && isUnlocked }
+    }.collectAsState(initial = false)
+    val isSecret by remember(mangaId) {
+        secretArea.secretMangaIds.map { mangaId in it }
+    }.collectAsState(initial = false)
 
     if (state is MangaViewModel.State.Loading) {
         LoadingScreen()
@@ -171,6 +184,10 @@ fun MangaScreen(
             navigator.push(MigrationConfigRoute(successState.manga.id))
         }.takeIf { successState.manga.favorite },
         onEditNotesClicked = { navigator.push(MangaNotesRoute(mangaId = successState.manga.id)) },
+        isSecret = isSecret,
+        onToggleSecretClicked = {
+            secretArea.setMangaSecret(successState.manga.id, secret = !isSecret)
+        }.takeIf { isSecretAreaOpen },
         onOtherSourcesClicked = viewModel::showOtherSourcesDialog.takeIf { isHttpSource },
         onMultiBookmarkClicked = viewModel::bookmarkChapters,
         onMultiMarkAsReadClicked = viewModel::markChaptersRead,

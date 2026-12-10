@@ -50,7 +50,14 @@ class WidgetManager(
                             read = false,
                             after = BaseUpdatesGridGlanceWidget.DateLimit,
                         ),
-                        securityPreferences.useAuthenticator.changes(),
+                        // What the widget hides changes with these too
+                        combine(
+                            securityPreferences.useAuthenticator.changes(),
+                            securityPreferences.secretAreaPin.changes(),
+                            securityPreferences.secretMangaIds.changes(),
+                            securityPreferences.secretCategoryIds.changes(),
+                            ::listOf,
+                        ),
                         transform = { a, b -> a to b },
                     )
                 } else {

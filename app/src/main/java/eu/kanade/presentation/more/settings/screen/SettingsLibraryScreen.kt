@@ -49,7 +49,10 @@ data object SettingsLibraryScreen : SearchableSettings {
         val context = LocalContext.current
         val getCategories = remember { context.appGraph.getCategories }
         val libraryPreferences = remember { context.appGraph.libraryPreferences }
-        val allCategories by getCategories.subscribe().collectAsState(initial = emptyList())
+        val secretArea = remember { context.appGraph.secretArea }
+        val allCategories by remember {
+            secretArea.withoutHiddenCategories(getCategories.subscribe())
+        }.collectAsState(initial = emptyList())
 
         return listOf(
             getCategoriesGroup(allCategories, libraryPreferences),

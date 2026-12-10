@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.manga.interactor.MergeIntoLibraryManga
+import mihon.feature.secretarea.SecretArea
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.mapAsCheckboxState
 import tachiyomi.domain.category.interactor.GetCategories
@@ -76,6 +77,7 @@ class BrowseSourceViewModel(
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val mergeIntoLibraryManga: MergeIntoLibraryManga,
     private val getCategories: GetCategories,
+    private val secretArea: SecretArea,
     private val setMangaCategories: SetMangaCategories,
     private val setMangaDefaultChapterFlags: SetMangaDefaultChapterFlags,
     private val getManga: GetManga,
@@ -294,7 +296,7 @@ class BrowseSourceViewModel(
      * @return List of categories, not including the default category
      */
     suspend fun getCategories(): List<Category> {
-        return getCategories.subscribe()
+        return secretArea.withoutHiddenCategories(getCategories.subscribe())
             .firstOrNull()
             ?.filterNot { it.isSystemCategory }
             .orEmpty()

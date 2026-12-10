@@ -41,6 +41,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import mihon.core.metro.metroGraph
 import mihon.presentation.widget.di.PresentationWidgetGraph
+import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.updates.interactor.GetUpdates
 import tachiyomi.domain.updates.model.UpdatesWithRelations
@@ -59,6 +60,8 @@ abstract class BaseUpdatesGridGlanceWidget : GlanceAppWidget() {
     @Inject private lateinit var getUpdates: GetUpdates
 
     @Inject private lateinit var preferences: SecurityPreferences
+
+    @Inject private lateinit var getCategories: GetCategories
 
     override val sizeMode = SizeMode.Exact
 
@@ -98,7 +101,9 @@ abstract class BaseUpdatesGridGlanceWidget : GlanceAppWidget() {
                 getUpdates
                     .subscribe(false, DateLimit)
                     .map { rawData ->
-                        rawData.prepareData(context, rowCount, columnCount)
+                        rawData
+                            .withoutSecretEntries()
+                            .prepareData(context, rowCount, columnCount)
                     }
             }
             val data by flow.collectAsState(initial = null)
@@ -110,6 +115,19 @@ abstract class BaseUpdatesGridGlanceWidget : GlanceAppWidget() {
                 modifier = containerModifier,
             )
         }
+    }
+
+    // The home screen is outside the app's secret area, so its entries never show here
+    private suspend fun List<UpdatesWithRelations>.withoutSecretEntries(): List<UpdatesWithRelations> {
+        if (preferences.secretAreaPin.get().isEmpty()) return this
+        val secretMangaIds = preferences.secretMangaIds.get()
+        val secretCategoryIds = preferences.secretCategoryIds.get()
+        val isSecretByMangaId = distinctBy { it.mangaId }.associate { update ->
+            val isSecret = update.mangaId.toString() in secretMangaIds ||
+                getCategories.await(update.mangaId).any { it.id.toString() in secretCategoryIds }
+            update.mangaId to isSecret
+        }
+        return filterNot { isSecretByMangaId.getValue(it.mangaId) }
     }
 
     @OptIn(ExperimentalCoilApi::class)

@@ -33,7 +33,10 @@ data object SettingsDownloadScreen : SearchableSettings {
     override fun getPreferences(): List<Preference> {
         val context = LocalContext.current
         val getCategories = remember { context.appGraph.getCategories }
-        val allCategories by getCategories.subscribe().collectAsState(initial = emptyList())
+        val secretArea = remember { context.appGraph.secretArea }
+        val allCategories by remember {
+            secretArea.withoutHiddenCategories(getCategories.subscribe())
+        }.collectAsState(initial = emptyList())
 
         val downloadPreferences = remember { context.appGraph.downloadPreferences }
         return listOf(

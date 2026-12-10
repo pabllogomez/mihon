@@ -5,6 +5,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import mihon.feature.secretarea.SecretArea
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.getAndSet
@@ -18,6 +19,7 @@ import tachiyomi.domain.updates.service.UpdatesPreferences
 class UpdatesSettingsViewModel(
     val updatesPreferences: UpdatesPreferences,
     val getCategories: GetCategories,
+    val secretArea: SecretArea,
 ) : ViewModel() {
 
     val includedCategories = updatesPreferences.filterIncludedCategories

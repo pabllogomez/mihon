@@ -137,7 +137,9 @@ private fun ColumnScope.CategoryFilterSheet(
 
     HorizontalDivider(modifier = Modifier.padding(MaterialTheme.padding.extraSmall))
 
-    val allCategories by viewModel.getCategories.subscribe().collectAsState(initial = emptyList())
+    val allCategories by remember {
+        viewModel.secretArea.withoutHiddenCategories(viewModel.getCategories.subscribe())
+    }.collectAsState(initial = emptyList())
 
     if (allCategories.isEmpty()) {
         // since it includes the system category, this should only happen when loading is required

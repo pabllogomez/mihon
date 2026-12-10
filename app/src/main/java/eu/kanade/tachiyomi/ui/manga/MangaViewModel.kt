@@ -84,6 +84,7 @@ import mihon.domain.manga.interactor.FindMissingChapters
 import mihon.domain.manga.interactor.MergeIntoLibraryManga
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import mihon.domain.track.interactor.SearchAlternativeTitles
+import mihon.feature.secretarea.SecretArea
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -150,6 +151,7 @@ class MangaViewModel(
     private val updateChapter: UpdateChapter,
     private val updateManga: UpdateManga,
     private val getCategories: GetCategories,
+    private val secretArea: SecretArea,
     private val getTracks: GetTracks,
     private val addTracks: AddTracks,
     private val setMangaCategories: SetMangaCategories,
@@ -676,7 +678,7 @@ class MangaViewModel(
      * @return List of categories, not including the default category
      */
     suspend fun getCategories(): List<Category> {
-        return getCategories.await().filterNot { it.isSystemCategory }
+        return secretArea.withoutHiddenCategories(getCategories.await()).filterNot { it.isSystemCategory }
     }
 
     /**

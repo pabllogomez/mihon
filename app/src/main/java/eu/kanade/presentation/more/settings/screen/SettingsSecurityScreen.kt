@@ -2,8 +2,12 @@ package eu.kanade.presentation.more.settings.screen
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
 import eu.kanade.presentation.more.settings.Preference
@@ -12,8 +16,12 @@ import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.isAuthenticationSupported
 import eu.kanade.tachiyomi.util.system.telemetryIncluded
+import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.feature.secretarea.CreateSecretPinDialog
+import mihon.feature.secretarea.VerifySecretPinDialog
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -32,8 +40,9 @@ data object SettingsSecurityScreen : SearchableSettings {
         val context = LocalContext.current
         val securityPreferences = remember { context.appGraph.securityPreferences }
         val privacyPreferences = remember { context.appGraph.privacyPreferences }
-        return buildList(2) {
+        return buildList(3) {
             add(getSecurityGroup(securityPreferences))
+            add(getSecretAreaGroup())
             if (!telemetryIncluded) return@buildList
             add(getFirebaseGroup(privacyPreferences))
         }
@@ -94,6 +103,73 @@ data object SettingsSecurityScreen : SearchableSettings {
             ),
         )
     }
+
+    @Composable
+    private fun getSecretAreaGroup(): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val secretArea = remember { context.appGraph.secretArea }
+        val isSetUp by secretArea.isSetUp.collectAsState(initial = false)
+        var dialog by remember { mutableStateOf<SecretAreaDialog?>(null) }
+
+        when (dialog) {
+            SecretAreaDialog.Create -> CreateSecretPinDialog(
+                title = stringResource(MR.strings.secret_area_create_pin),
+                onCreate = { pin ->
+                    scope.launch {
+                        secretArea.setPin(pin)
+                        context.toast(MR.strings.secret_area_created)
+                    }
+                },
+                onDismissRequest = { dialog = null },
+            )
+            SecretAreaDialog.VerifyToChange -> VerifySecretPinDialog(
+                title = stringResource(MR.strings.secret_area_change_pin),
+                secretArea = secretArea,
+                // Opens on the next composition, after this dialog closes
+                onAccepted = { dialog = SecretAreaDialog.Change },
+                onDismissRequest = { if (dialog == SecretAreaDialog.VerifyToChange) dialog = null },
+            )
+            SecretAreaDialog.Change -> CreateSecretPinDialog(
+                title = stringResource(MR.strings.secret_area_change_pin),
+                onCreate = { pin -> scope.launch { secretArea.setPin(pin) } },
+                onDismissRequest = { dialog = null },
+            )
+            SecretAreaDialog.VerifyToTurnOff -> VerifySecretPinDialog(
+                title = stringResource(MR.strings.secret_area_turn_off),
+                secretArea = secretArea,
+                onAccepted = { secretArea.remove() },
+                onDismissRequest = { dialog = null },
+            )
+            null -> {}
+        }
+
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.secret_area),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.secret_area_create_pin),
+                    subtitle = stringResource(MR.strings.secret_area_summary),
+                    visible = !isSetUp,
+                    onClick = { dialog = SecretAreaDialog.Create },
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.secret_area_change_pin),
+                    visible = isSetUp,
+                    onClick = { dialog = SecretAreaDialog.VerifyToChange },
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.secret_area_turn_off),
+                    subtitle = stringResource(MR.strings.secret_area_turn_off_summary),
+                    visible = isSetUp,
+                    onClick = { dialog = SecretAreaDialog.VerifyToTurnOff },
+                ),
+                Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.secret_area_how_to)),
+            ),
+        )
+    }
+
+    private enum class SecretAreaDialog { Create, VerifyToChange, Change, VerifyToTurnOff }
 
     @Composable
     private fun getFirebaseGroup(

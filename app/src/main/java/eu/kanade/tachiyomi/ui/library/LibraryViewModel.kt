@@ -49,6 +49,7 @@ import mihon.core.common.utils.mutate
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.library.model.search.QueryNode
 import mihon.feature.library.matches
+import mihon.feature.secretarea.SecretArea
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.util.lang.SubscriberGate
@@ -84,6 +85,7 @@ class LibraryViewModel(
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val getLibraryManga: GetLibraryManga,
     private val getCategories: GetCategories,
+    private val secretArea: SecretArea,
     private val getTracksPerManga: GetTracksPerManga,
     private val getNextChapters: GetNextChapters,
     private val getChaptersByMangaId: GetChaptersByMangaId,
@@ -147,8 +149,12 @@ class LibraryViewModel(
     // first query result
     private val library = combine(
         searchQuery.debounce(0.25.seconds),
-        getCategories.subscribe(),
-        getFavoritesFlow(),
+        combine(getCategories.subscribe(), secretArea.hiddenCategoryIds) { categories, hiddenIds ->
+            categories.filter { it.id !in hiddenIds }
+        },
+        combine(getFavoritesFlow(), secretArea.hiddenMangaIds) { favorites, hiddenIds ->
+            favorites.filter { it.libraryManga.id !in hiddenIds }
+        },
         combine(tracks, getTrackingFiltersFlow(), ::Pair),
         getLibraryItemPreferencesFlow(),
     ) { searchQuery, categories, favorites, (tracksMap, trackingFilters), itemPreferences ->

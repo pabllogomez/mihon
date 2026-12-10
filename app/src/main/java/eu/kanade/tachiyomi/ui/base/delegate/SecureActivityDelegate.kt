@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import mihon.app.di.appGraph
+import mihon.feature.secretarea.SecretArea
 
 interface SecureActivityDelegate {
     fun registerSecureActivity(activity: AppCompatActivity)
@@ -80,6 +81,8 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
 
     @Inject private lateinit var securityPreferences: SecurityPreferences
 
+    @Inject private lateinit var secretArea: SecretArea
+
     override fun registerSecureActivity(activity: AppCompatActivity) {
         this.activity = activity
         activity.lifecycle.addObserver(this)
@@ -97,9 +100,15 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
     private fun setSecureScreen() {
         val secureScreenFlow = securityPreferences.secureScreen.changes()
         val incognitoModeFlow = preferences.incognitoMode.changes()
-        combine(secureScreenFlow, incognitoModeFlow) { secureScreen, incognitoMode ->
+        // The recent apps preview is taken before the secret area locks, so it would show the secret entries
+        combine(secureScreenFlow, incognitoModeFlow, secretArea.isUnlocked) {
+                secureScreen,
+                incognitoMode,
+                isSecretAreaOpen,
+            ->
             secureScreen == SecurityPreferences.SecureScreenMode.ALWAYS ||
-                (secureScreen == SecurityPreferences.SecureScreenMode.INCOGNITO && incognitoMode)
+                (secureScreen == SecurityPreferences.SecureScreenMode.INCOGNITO && incognitoMode) ||
+                isSecretAreaOpen
         }
             .onEach(activity.window::setSecureScreen)
             .launchIn(activity.lifecycleScope)

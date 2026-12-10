@@ -1,0 +1,180 @@
+package mihon.feature.secretarea
+
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import eu.kanade.tachiyomi.core.security.SecurityPreferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
+import mihon.core.metro.AppCoroutineScope
+import tachiyomi.core.common.preference.Preference
+import tachiyomi.domain.category.model.Category
+import tachiyomi.domain.library.model.LibraryManga
+import tachiyomi.domain.manga.interactor.GetLibraryManga
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+
+/**
+ * Entries and categories marked secret, hidden from the library, updates and history until the secret area is
+ * unlocked with its own PIN. It locks again whenever the app leaves the screen.
+ */
+@Inject
+@SingleIn(AppScope::class)
+class SecretArea(
+    @AppCoroutineScope private val appScope: CoroutineScope,
+    private val preferences: SecurityPreferences,
+    private val getLibraryManga: GetLibraryManga,
+) {
+
+    private val unlocked = MutableStateFlow(false)
+    val isUnlocked: StateFlow<Boolean> = unlocked.asStateFlow()
+
+    val isSetUp: Flow<Boolean> = preferences.secretAreaPin.changes().map { it.isNotEmpty() }
+
+    private var failedAttempts = 0
+    private var blockedUntil: TimeSource.Monotonic.ValueTimeMark? = null
+
+    /** Whether secret content is hidden right now. */
+    val isHiding: Flow<Boolean> = combine(isSetUp, unlocked) { isSetUp, isUnlocked -> isSetUp && !isUnlocked }
+        .distinctUntilChanged()
+
+    val secretMangaIds: Flow<Set<Long>> = preferences.secretMangaIds.changes().map { it.toIds() }
+
+    val secretCategoryIds: Flow<Set<Long>> = preferences.secretCategoryIds.changes().map { it.toIds() }
+
+    /** The categories to hide right now. */
+    val hiddenCategoryIds: Flow<Set<Long>> = isHiding.flatMapLatest { isHiding ->
+        if (isHiding) secretCategoryIds else flowOf(emptySet())
+    }
+
+    /** [categories] without the secret ones while they're hidden. */
+    fun withoutHiddenCategories(categories: Flow<List<Category>>): Flow<List<Category>> {
+        return combine(categories, hiddenCategoryIds) { all, hiddenIds -> all.filter { it.id !in hiddenIds } }
+    }
+
+    suspend fun withoutHiddenCategories(categories: List<Category>): List<Category> {
+        val hiddenIds = hiddenCategoryIds.first()
+        return categories.filter { it.id !in hiddenIds }
+    }
+
+    /** The entries to hide right now: those marked secret and those in a secret category. */
+    val hiddenMangaIds: Flow<Set<Long>> = isHiding.flatMapLatest { isHiding ->
+        if (!isHiding) return@flatMapLatest flowOf(emptySet())
+        combine(secretMangaIds, secretCategoryIds, getLibraryManga.subscribe(), ::secretIds)
+    }
+
+    /**
+     * Every secret entry, whether or not the secret area is unlocked, kept at hand for code that can't wait for the
+     * database, such as notifications.
+     */
+    val allSecretMangaIds: StateFlow<Set<Long>> by lazy {
+        combine(
+            isSetUp,
+            secretMangaIds,
+            secretCategoryIds,
+            getLibraryManga.subscribe(),
+        ) { isSetUp, mangaIds, categoryIds, library ->
+            if (isSetUp) secretIds(mangaIds, categoryIds, library) else emptySet()
+        }
+            .stateIn(appScope, SharingStarted.Eagerly, emptySet())
+    }
+
+    /** Every secret entry, whether or not the secret area is unlocked. */
+    suspend fun awaitSecretMangaIds(): Set<Long> {
+        if (preferences.secretAreaPin.get().isEmpty()) return emptySet()
+        return secretIds(
+            preferences.secretMangaIds.get().toIds(),
+            preferences.secretCategoryIds.get().toIds(),
+            getLibraryManga.await(),
+        )
+    }
+
+    private fun secretIds(mangaIds: Set<Long>, categoryIds: Set<Long>, library: List<LibraryManga>): Set<Long> {
+        if (categoryIds.isEmpty()) return mangaIds
+        val inSecretCategories = library
+            .filter { libraryManga -> libraryManga.categories.any { it in categoryIds } }
+            .map { it.id }
+        return mangaIds + inSecretCategories
+    }
+
+    sealed interface PinResult {
+        data object Accepted : PinResult
+        data object Wrong : PinResult
+        data class Blocked(val remaining: Duration) : PinResult
+    }
+
+    suspend fun verifyPin(pin: String): PinResult {
+        val remaining = blockedUntil?.let { -it.elapsedNow() }
+        if (remaining != null && remaining.isPositive()) return PinResult.Blocked(remaining)
+
+        val stored = preferences.secretAreaPin.get()
+        val matches = withContext(Dispatchers.Default) { SecretPin.matches(pin, stored) }
+        if (matches) {
+            failedAttempts = 0
+            return PinResult.Accepted
+        }
+        failedAttempts++
+        // Slows down trying every PIN by hand
+        if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
+            failedAttempts = 0
+            blockedUntil = TimeSource.Monotonic.markNow() + BLOCK_DURATION
+            return PinResult.Blocked(BLOCK_DURATION)
+        }
+        return PinResult.Wrong
+    }
+
+    fun unlock() {
+        unlocked.value = true
+    }
+
+    fun lock() {
+        unlocked.value = false
+    }
+
+    suspend fun setPin(pin: String) {
+        val stored = withContext(Dispatchers.Default) { SecretPin.hash(pin) }
+        preferences.secretAreaPin.set(stored)
+    }
+
+    /** Turns the secret area off, and with it every secret mark. */
+    fun remove() {
+        preferences.secretAreaPin.delete()
+        preferences.secretMangaIds.delete()
+        preferences.secretCategoryIds.delete()
+        unlocked.value = false
+    }
+
+    fun setMangaSecret(mangaId: Long, secret: Boolean) {
+        preferences.secretMangaIds.toggle(mangaId, secret)
+    }
+
+    fun setCategorySecret(categoryId: Long, secret: Boolean) {
+        preferences.secretCategoryIds.toggle(categoryId, secret)
+    }
+
+    private fun Preference<Set<String>>.toggle(id: Long, add: Boolean) {
+        val current = get()
+        set(if (add) current + id.toString() else current - id.toString())
+    }
+
+    private fun Set<String>.toIds(): Set<Long> = mapNotNullTo(HashSet()) { it.toLongOrNull() }
+
+    private companion object {
+        const val MAX_FAILED_ATTEMPTS = 5
+        val BLOCK_DURATION = 30.seconds
+    }
+}

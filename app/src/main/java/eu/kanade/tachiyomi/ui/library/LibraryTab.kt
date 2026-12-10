@@ -8,8 +8,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -32,13 +34,17 @@ import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import mihon.app.di.appGraph
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalSearchRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.MigrationConfigRoute
+import mihon.feature.secretarea.VerifySecretPinDialog
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import tachiyomi.core.common.i18n.stringResource
@@ -66,6 +72,30 @@ fun LibraryTab() {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
+
+    val secretArea = remember { context.appGraph.secretArea }
+    var showSecretAreaPinDialog by remember { mutableStateOf(false) }
+    val onToggleSecretArea: () -> Unit = {
+        scope.launch {
+            // Does nothing until a PIN is set, so the gesture can't be found by chance
+            if (!secretArea.isSetUp.first()) return@launch
+            if (secretArea.isUnlocked.value) {
+                secretArea.lock()
+                context.toast(MR.strings.secret_area_closed)
+            } else {
+                showSecretAreaPinDialog = true
+            }
+        }
+    }
+
+    if (showSecretAreaPinDialog) {
+        VerifySecretPinDialog(
+            title = stringResource(MR.strings.secret_area_enter_pin),
+            secretArea = secretArea,
+            onAccepted = secretArea::unlock,
+            onDismissRequest = { showSecretAreaPinDialog = false },
+        )
+    }
 
     val onClickRefresh: suspend (Category?) -> Boolean = { category ->
         val started = LibraryUpdateWorker.startNow(context.workManager, category)
@@ -109,6 +139,7 @@ fun LibraryTab() {
                         }
                     }
                 },
+                onLongClickTitle = onToggleSecretArea,
                 searchQuery = state.searchQuery,
                 onSearchQueryChange = viewModel::search,
                 // For scroll overlay when no tab
