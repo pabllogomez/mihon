@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.track.mangabaka.dto.MangaBakaOAuth
 import eu.kanade.tachiyomi.data.track.mangabaka.dto.MangaBakaSearchResult
 import eu.kanade.tachiyomi.data.track.mangabaka.dto.MangaBakaUserProfile
 import eu.kanade.tachiyomi.data.track.mangabaka.dto.MangaBakaUserProfileResponse
+import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.network.DELETE
 import eu.kanade.tachiyomi.network.GET
@@ -179,6 +180,22 @@ class MangaBakaApi(
     }
 
     suspend fun search(search: String): List<TrackSearch> {
+        return searchSeries(search).map { parseSearchItem(it) }
+    }
+
+    suspend fun searchTitles(search: String): List<TitleSearchResult> {
+        val deviceLanguage = Locale.getDefault().language
+        return searchSeries(search).map { item ->
+            TitleSearchResult(
+                title = item.chooseBestTitle(),
+                coverUrl = item.cover.x250.x1,
+                year = item.published.startDate?.take(4)?.toIntOrNull(),
+                titles = item.titlesByRelevance(deviceLanguage),
+            )
+        }
+    }
+
+    private suspend fun searchSeries(search: String): List<MangaBakaItem> {
         return withContext(Dispatchers.IO) {
             val url = "$API_BASE_URL/v1/series/search".toUri().buildUpon()
                 .appendQueryParameter("q", search)
@@ -189,7 +206,6 @@ class MangaBakaApi(
                     .awaitSuccess()
                     .parseAs<MangaBakaSearchResult>()
                     .data
-                    .map { parseSearchItem(it) }
             }
         }
     }

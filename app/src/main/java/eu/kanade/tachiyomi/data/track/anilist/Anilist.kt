@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.DeletableTracker
 import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALOAuth
+import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
@@ -212,6 +213,10 @@ class Anilist(
         }
 
         return api.search(query)
+    }
+
+    override suspend fun searchTitles(query: String): List<TitleSearchResult> {
+        return api.searchTitles(query)
     }
 
     override suspend fun refresh(track: Track): Track {

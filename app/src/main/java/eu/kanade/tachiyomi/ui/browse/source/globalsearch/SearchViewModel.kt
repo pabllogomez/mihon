@@ -6,6 +6,7 @@ import androidx.compose.runtime.produceState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.domain.manga.model.toDomainManga
+import mihon.domain.track.interactor.SearchAlternativeTitles
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
@@ -36,6 +38,7 @@ abstract class SearchViewModel(
     private val networkToLocalManga: NetworkToLocalManga,
     private val getManga: GetManga,
     private val preferences: SourcePreferences,
+    private val searchAlternativeTitles: SearchAlternativeTitles,
 ) : ViewModel() {
 
     val state: StateFlow<State>
@@ -56,6 +59,7 @@ abstract class SearchViewModel(
 
     private var lastQuery: String? = null
     private var lastSourceFilter: SourceFilter? = null
+    private var lastSearchTitles: List<String> = emptyList()
 
     protected var extensionFilter: String? = null
 
@@ -71,6 +75,11 @@ abstract class SearchViewModel(
         viewModelScope.launch {
             preferences.globalSearchFilterState.changes().collectLatest { onlyShowHasResults ->
                 state.update { it.copy(onlyShowHasResults = onlyShowHasResults) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.globalSearchAlternativeTitles.changes().collectLatest { enabled ->
+                state.update { it.copy(searchAlternativeTitles = enabled) }
             }
         }
     }
@@ -124,6 +133,10 @@ abstract class SearchViewModel(
         preferences.globalSearchFilterState.toggle()
     }
 
+    fun toggleAlternativeTitles() {
+        preferences.globalSearchAlternativeTitles.toggle()
+    }
+
     fun search() {
         val query = state.value.searchQuery
         val sourceFilter = state.value.sourceFilter
@@ -138,11 +151,50 @@ abstract class SearchViewModel(
 
         searchJob?.cancel()
 
+        if (sameQuery) {
+            searchSources(lastSearchTitles, reuseResults = true)
+            return
+        }
+
+        // A search scoped to one extension opens the single match straight away, so it isn't interrupted
+        if (!preferences.globalSearchAlternativeTitles.get() || !extensionFilter.isNullOrEmpty()) {
+            searchSources(listOf(query), reuseResults = false)
+            return
+        }
+
+        searchJob = viewModelScope.launch(Dispatchers.IO) {
+            state.update { it.copy(isLookingUpTitles = true, items = emptyMap()) }
+            val series = searchAlternativeTitles(query)
+            state.update { it.copy(isLookingUpTitles = false) }
+            if (series.isEmpty()) {
+                searchSources(listOf(query), reuseResults = false)
+            } else {
+                state.update { it.copy(dialog = Dialog.ChooseSeries(query, series)) }
+            }
+        }
+    }
+
+    fun onSeriesChosen(series: TitleSearchResult?) {
+        val dialog = state.value.dialog as? Dialog.ChooseSeries ?: return
+        state.update { it.copy(dialog = null) }
+        val titles = if (series == null) {
+            listOf(dialog.query)
+        } else {
+            SearchAlternativeTitles.titlesToSearch(dialog.query, series)
+        }
+        searchSources(titles, reuseResults = false)
+    }
+
+    private fun searchSources(titles: List<String>, reuseResults: Boolean) {
+        lastSearchTitles = titles
+        state.update { it.copy(searchTitles = titles) }
+
+        searchJob?.cancel()
         searchJob = viewModelScope.launch(Dispatchers.IO) {
             val sources = getSelectedSources()
 
             // Reuse previous results if possible
-            if (sameQuery) {
+            if (reuseResults) {
                 val existingResults = state.value.items
                 updateItems(
                     sources
@@ -161,23 +213,34 @@ abstract class SearchViewModel(
                         return@async
                     }
 
-                    try {
-                        val page = withContext(coroutineDispatcher) {
-                            source.getSearchManga(1, query, source.getFilterList())
+                    val found = mutableListOf<Manga>()
+                    var firstError: Exception? = null
+                    titles.forEach { title ->
+                        try {
+                            val page = withContext(coroutineDispatcher) {
+                                source.getSearchManga(1, title, source.getFilterList())
+                            }
+                            val newManga = page.mangas
+                                .map { it.toDomainManga(source.id) }
+                                .filter { manga -> found.none { it.url == manga.url } }
+                                .distinctBy { it.url }
+                                .let { networkToLocalManga(it) }
+                            found += newManga
+                            if (isActive) {
+                                updateItem(source, SearchItemResult.Success(found.toList()))
+                            }
+                        } catch (e: Exception) {
+                            if (firstError == null) firstError = e
                         }
-
-                        val titles = page.mangas
-                            .map { it.toDomainManga(source.id) }
-                            .distinctBy { it.url }
-                            .let { networkToLocalManga(it) }
-
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Success(titles))
+                    }
+                    val error = firstError
+                    if (isActive && found.isEmpty()) {
+                        val result = if (error != null) {
+                            SearchItemResult.Error(error)
+                        } else {
+                            SearchItemResult.Success(emptyList())
                         }
-                    } catch (e: Exception) {
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Error(e))
-                        }
+                        updateItem(source, result)
                     }
                 }
             }
@@ -228,6 +291,10 @@ abstract class SearchViewModel(
         val onlyShowHasResults: Boolean = false,
         val items: Map<Source, SearchItemResult> = mapOf(),
         val dialog: Dialog? = null,
+        val searchAlternativeTitles: Boolean = true,
+        val isLookingUpTitles: Boolean = false,
+        /** Every title sources are searched with; more than one when alternative titles are used. */
+        val searchTitles: List<String> = emptyList(),
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
         val total: Int = items.size
@@ -236,6 +303,7 @@ abstract class SearchViewModel(
 
     sealed interface Dialog {
         data class Migrate(val target: Manga, val current: Manga) : Dialog
+        data class ChooseSeries(val query: String, val series: List<TitleSearchResult>) : Dialog
     }
 }
 

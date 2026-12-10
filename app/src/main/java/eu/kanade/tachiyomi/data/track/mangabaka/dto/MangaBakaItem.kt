@@ -52,6 +52,19 @@ data class MangaBakaItem(
             ?: "ID: $id - Could not find name! (report on the MangaBaka Discord)"
     }
 
+    /** All titles, those in [deviceLanguage] first, then primary and official ones. */
+    fun titlesByRelevance(deviceLanguage: String): List<String> {
+        return titles.orEmpty()
+            .sortedWith(
+                compareBy(
+                    { it.language.substringBefore('-') != deviceLanguage },
+                    { !it.isPrimary },
+                    { "official" !in it.traits },
+                ),
+            )
+            .map { it.title }
+    }
+
     val finalChapter: Long
         get() = if (status in COMPLETED_STATUSES) totalChapters?.toDoubleOrNull()?.toLong() ?: 0 else 0
 }

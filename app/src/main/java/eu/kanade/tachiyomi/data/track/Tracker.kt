@@ -4,6 +4,7 @@ import androidx.annotation.CallSuper
 import androidx.annotation.DrawableRes
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.data.database.models.Track
+import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
@@ -51,6 +52,9 @@ interface Tracker {
     suspend fun bind(track: Track, hasReadChapters: Boolean = false): Track
 
     suspend fun search(query: String): List<TrackSearch>
+
+    /** Searches series without needing a login, best match first, for their names in other languages. */
+    suspend fun searchTitles(query: String): List<TitleSearchResult> = emptyList()
 
     suspend fun refresh(track: Track): Track
 

@@ -649,6 +649,12 @@
     <string name="track_delete_text">Isso irá remover o monitoramento localmente.</string>
     <string name="track_delete_remote_text">Também remover do %s</string>
     <string name="delete_downloaded">Deletar os disponíveis offline</string>
+    <string name="alternative_titles">Outros nomes</string>
+    <string name="choose_series_title">Qual obra?</string>
+    <string name="choose_series_summary">As fontes serão buscadas com todos os nomes da obra escolhida.</string>
+    <string name="choose_series_only_query">Buscar só por “%1$s”</string>
+    <string name="looking_up_alternative_titles">Procurando outros nomes…</string>
+    <string name="also_searching_titles">Buscando também: %1$s</string>
     <string name="has_results">Há resultados</string>
     <string name="syncing_library">Sincronizando a biblioteca</string>
     <string name="library_sync_complete">Sincronização da biblioteca finalizada</string>

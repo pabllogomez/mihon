@@ -7,6 +7,7 @@ import com.apollographql.apollo.api.Optional
 import com.apollographql.apollo.network.okHttpClient
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALUser
+import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.network.dataOrElse
 import eu.kanade.tachiyomi.network.interceptor.rateLimit
@@ -20,6 +21,7 @@ import mihon.graphql.anilist.AniListGetCurrentUserQuery
 import mihon.graphql.anilist.AniListGetLibMangaQuery
 import mihon.graphql.anilist.AniListGetMangaDetailsQuery
 import mihon.graphql.anilist.AniListSearchMangaQuery
+import mihon.graphql.anilist.AniListSearchMangaTitlesQuery
 import mihon.graphql.anilist.AniListUpdateMangaMutation
 import mihon.graphql.anilist.type.FuzzyDateInput
 import okhttp3.OkHttpClient
@@ -45,6 +47,16 @@ class AnilistApi(
             .okHttpClient(authClient)
             .dispatcher(Dispatchers.IO)
             // required to log the error body in dataOrElse, which also properly closes it
+            .httpExposeErrorBody(true)
+            .build()
+    }
+
+    // AniList answers media queries without a token, and the auth interceptor refuses requests when logged out
+    private val anonymousGraphQlClient by lazy {
+        ApolloClient.Builder()
+            .serverUrl("https://graphql.anilist.co")
+            .okHttpClient(client.newBuilder().rateLimit(permits = 25, period = 1.minutes).build())
+            .dispatcher(Dispatchers.IO)
             .httpExposeErrorBody(true)
             .build()
     }
@@ -121,6 +133,28 @@ class AnilistApi(
                 }
             }
         if (deletion == null) throw Exception("Failed to delete manga")
+    }
+
+    suspend fun searchTitles(search: String): List<TitleSearchResult> {
+        return anonymousGraphQlClient
+            .query(AniListSearchMangaTitlesQuery(search = search))
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Title search failed",
+                default = { emptyList() },
+            ) { data ->
+                data.Page?.media.orEmpty().filterNotNull().mapNotNull { media ->
+                    val mainTitles = listOfNotNull(media.title?.english, media.title?.romaji, media.title?.native)
+                    val titles = (mainTitles + media.synonyms.orEmpty().filterNotNull()).distinct()
+                    if (titles.isEmpty()) return@mapNotNull null
+                    TitleSearchResult(
+                        title = titles.first(),
+                        coverUrl = media.coverImage?.large,
+                        year = media.startDate?.year,
+                        titles = titles,
+                    )
+                }
+            }
     }
 
     suspend fun search(search: String): List<TrackSearch> {

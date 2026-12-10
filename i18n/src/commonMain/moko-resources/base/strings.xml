@@ -754,6 +754,12 @@
     <string name="latest">Latest</string>
     <string name="popular">Popular</string>
     <string name="browse">Browse</string>
+    <string name="alternative_titles">Other names</string>
+    <string name="choose_series_title">Which series?</string>
+    <string name="choose_series_summary">Sources will be searched with every name of the series you choose.</string>
+    <string name="choose_series_only_query">Search only for “%1$s”</string>
+    <string name="looking_up_alternative_titles">Looking up other names…</string>
+    <string name="also_searching_titles">Also searching: %1$s</string>
     <string name="has_results">Has results</string>
     <string name="local_source_help_guide">Local source guide</string>
     <string name="chapter_not_found">Chapter not found</string>

@@ -2,7 +2,9 @@ package eu.kanade.presentation.browse
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import eu.kanade.presentation.browse.components.ChooseSeriesDialog
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
+import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchViewModel
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
@@ -18,6 +20,8 @@ fun MigrateSearchScreen(
     onSearch: (String) -> Unit,
     onChangeSearchFilter: (SourceFilter) -> Unit,
     onToggleResults: () -> Unit,
+    onToggleAlternativeTitles: () -> Unit,
+    onChooseSeries: (TitleSearchResult?) -> Unit,
     getManga: @Composable (Manga) -> State<Manga>,
     onClickSource: (Source) -> Unit,
     onClickItem: (Manga) -> Unit,
@@ -37,6 +41,10 @@ fun MigrateSearchScreen(
                 onChangeSearchFilter = onChangeSearchFilter,
                 onlyShowHasResults = state.onlyShowHasResults,
                 onToggleResults = onToggleResults,
+                searchAlternativeTitles = state.searchAlternativeTitles,
+                onToggleAlternativeTitles = onToggleAlternativeTitles,
+                isLookingUpTitles = state.isLookingUpTitles,
+                searchTitles = state.searchTitles,
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -49,6 +57,15 @@ fun MigrateSearchScreen(
             onClickSource = onClickSource,
             onClickItem = onClickItem,
             onLongClickItem = onLongClickItem,
+        )
+    }
+
+    val dialog = state.dialog
+    if (dialog is SearchViewModel.Dialog.ChooseSeries) {
+        ChooseSeriesDialog(
+            query = dialog.query,
+            series = dialog.series,
+            onChoose = onChooseSeries,
         )
     }
 }

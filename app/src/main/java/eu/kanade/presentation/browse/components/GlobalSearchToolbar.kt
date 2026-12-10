@@ -23,15 +23,18 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Keep
+import mihon.icons.materialsymbols.rounded.TravelExplore
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 @Composable
 fun GlobalSearchToolbar(
@@ -46,6 +49,10 @@ fun GlobalSearchToolbar(
     onChangeSearchFilter: (SourceFilter) -> Unit,
     onlyShowHasResults: Boolean,
     onToggleResults: () -> Unit,
+    searchAlternativeTitles: Boolean,
+    onToggleAlternativeTitles: () -> Unit,
+    isLookingUpTitles: Boolean,
+    searchTitles: List<String>,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
@@ -58,7 +65,13 @@ fun GlobalSearchToolbar(
                 navigateUp = navigateUp,
                 scrollBehavior = scrollBehavior,
             )
-            if (progress in 1..<total) {
+            if (isLookingUpTitles) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth(),
+                )
+            } else if (progress in 1..<total) {
                 LinearProgressIndicator(
                     progress = { progress / total.toFloat() },
                     modifier = Modifier
@@ -125,6 +138,40 @@ fun GlobalSearchToolbar(
                 label = {
                     Text(text = stringResource(MR.strings.has_results))
                 },
+            )
+
+            FilterChip(
+                selected = searchAlternativeTitles,
+                onClick = onToggleAlternativeTitles,
+                leadingIcon = {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.TravelExplore,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(FilterChipDefaults.IconSize),
+                    )
+                },
+                label = {
+                    Text(text = stringResource(MR.strings.alternative_titles))
+                },
+            )
+        }
+
+        val otherTitles = searchTitles.drop(1)
+        if (isLookingUpTitles || otherTitles.isNotEmpty()) {
+            Text(
+                text = if (isLookingUpTitles) {
+                    stringResource(MR.strings.looking_up_alternative_titles)
+                } else {
+                    stringResource(MR.strings.also_searching_titles, otherTitles.joinToString(" · "))
+                },
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(horizontal = MaterialTheme.padding.medium)
+                    .padding(bottom = MaterialTheme.padding.small)
+                    .secondaryItemAlpha(),
             )
         }
 

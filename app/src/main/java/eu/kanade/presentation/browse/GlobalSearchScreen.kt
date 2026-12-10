@@ -5,11 +5,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
+import eu.kanade.presentation.browse.components.ChooseSeriesDialog
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.components.GlobalSearchErrorResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
+import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchViewModel
@@ -26,6 +28,8 @@ fun GlobalSearchScreen(
     onSearch: (String) -> Unit,
     onChangeSearchFilter: (SourceFilter) -> Unit,
     onToggleResults: () -> Unit,
+    onToggleAlternativeTitles: () -> Unit,
+    onChooseSeries: (TitleSearchResult?) -> Unit,
     getManga: @Composable (Manga) -> State<Manga>,
     onClickSource: (Source) -> Unit,
     onClickItem: (Manga) -> Unit,
@@ -45,6 +49,10 @@ fun GlobalSearchScreen(
                 onChangeSearchFilter = onChangeSearchFilter,
                 onlyShowHasResults = state.onlyShowHasResults,
                 onToggleResults = onToggleResults,
+                searchAlternativeTitles = state.searchAlternativeTitles,
+                onToggleAlternativeTitles = onToggleAlternativeTitles,
+                isLookingUpTitles = state.isLookingUpTitles,
+                searchTitles = state.searchTitles,
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -56,6 +64,15 @@ fun GlobalSearchScreen(
             onClickSource = onClickSource,
             onClickItem = onClickItem,
             onLongClickItem = onLongClickItem,
+        )
+    }
+
+    val dialog = state.dialog
+    if (dialog is SearchViewModel.Dialog.ChooseSeries) {
+        ChooseSeriesDialog(
+            query = dialog.query,
+            series = dialog.series,
+            onChoose = onChooseSeries,
         )
     }
 }

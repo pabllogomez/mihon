@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.DeletableTracker
 import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.mangabaka.dto.MangaBakaOAuth
+import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -118,6 +119,10 @@ class MangaBaka(
         }
 
         return api.search(query)
+    }
+
+    override suspend fun searchTitles(query: String): List<TitleSearchResult> {
+        return api.searchTitles(query)
     }
 
     override suspend fun refresh(track: Track): Track {

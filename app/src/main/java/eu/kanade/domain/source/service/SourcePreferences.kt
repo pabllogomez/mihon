@@ -79,6 +79,11 @@ class SourcePreferences(
         false,
     )
 
+    val globalSearchAlternativeTitles: Preference<Boolean> = preferenceStore.getBoolean(
+        "global_search_alternative_titles",
+        true,
+    )
+
     val migrationSources: Preference<List<Long>> = preferenceStore.getLongArray("migration_sources", emptyList())
 
     val migrationFlags: Preference<Set<MigrationFlag>> = preferenceStore.getObjectFromInt(

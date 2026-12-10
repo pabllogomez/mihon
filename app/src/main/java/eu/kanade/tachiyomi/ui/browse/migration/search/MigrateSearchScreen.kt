@@ -31,6 +31,8 @@ fun MigrateSearchScreen(mangaId: Long) {
         getManga = { viewModel.getManga(it) },
         onChangeSearchFilter = viewModel::setSourceFilter,
         onToggleResults = viewModel::toggleFilterResults,
+        onToggleAlternativeTitles = viewModel::toggleAlternativeTitles,
+        onChooseSeries = viewModel::onSeriesChosen,
         onClickSource = { navigator.push(MigrateSourceSearchRoute(state.from!!.id, it.id, state.searchQuery)) },
         onClickItem = {
             val migrateListRoute = navigator
