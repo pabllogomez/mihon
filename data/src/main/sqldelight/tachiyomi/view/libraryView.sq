@@ -1,8 +1,8 @@
 CREATE VIEW libraryView AS
 SELECT
     M.*,
-    coalesce(C.total, 0) AS totalCount,
-    coalesce(C.readCount, 0) AS readCount,
+    coalesce(C.total, 0) + coalesce(L.total, 0) AS totalCount,
+    coalesce(C.readCount, 0) + coalesce(L.readCount, 0) AS readCount,
     C.latestUpload AS latestUpload,
     C.fetchedAt AS chapterFetchedAt,
     -- Joining history to every chapter is the slowest part of the query, and only entries with excluded
@@ -22,7 +22,7 @@ SELECT
     )
     ELSE (SELECT max(history.read_at) FROM history WHERE history.manga_id = M.id)
     END AS lastRead,
-    coalesce(C.bookmarkCount, 0) AS bookmarkCount,
+    coalesce(C.bookmarkCount, 0) + coalesce(L.bookmarkCount, 0) AS bookmarkCount,
     coalesce(MC.categories, '0') AS categories
 FROM manga M
 LEFT JOIN (
@@ -42,6 +42,37 @@ LEFT JOIN (
     GROUP BY chapter.manga_id
 ) AS C
 ON M.id = C.manga_id
+-- The chapters linked entries add, counted as the entry shows them: one per number the entry doesn't have
+LEFT JOIN (
+    SELECT
+        manga_id,
+        count(*) AS total,
+        sum(isRead) AS readCount,
+        sum(isBookmarked) AS bookmarkCount
+    FROM (
+        SELECT
+            manga_link.manga_id,
+            max(linked.user_read) AS isRead,
+            max(linked.user_bookmark) AS isBookmarked
+        FROM manga_link
+        JOIN chapter AS linked
+        ON linked.manga_id = manga_link.linked_manga_id
+        WHERE linked.remote_chapter_number >= 0
+        AND manga_link.manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
+        AND NOT EXISTS (
+            SELECT 0 FROM chapter AS own
+            LEFT JOIN excluded_scanlator
+            ON own.manga_id = excluded_scanlator.manga_id
+            AND own.remote_scanlator = excluded_scanlator.scanlator
+            WHERE own.manga_id = manga_link.manga_id
+            AND own.remote_chapter_number = linked.remote_chapter_number
+            AND excluded_scanlator.scanlator IS NULL
+        )
+        GROUP BY manga_link.manga_id, linked.remote_chapter_number
+    )
+    GROUP BY manga_id
+) AS L
+ON M.id = L.manga_id
 LEFT JOIN (
     SELECT manga_id, group_concat(category_id) AS categories
     FROM manga_category
