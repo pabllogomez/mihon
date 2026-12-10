@@ -763,6 +763,7 @@
     <string name="action_unlink">Unlink</string>
     <string name="missing_chapters_progress">Searched %1$d of %2$d sources</string>
     <string name="missing_chapters_none_found">No other source has chapters this entry lacks</string>
+    <string name="merged_into">Missing chapters will show in “%1$s”</string>
     <string name="action_merge">Merge</string>
     <string name="alternative_titles">Other names</string>
     <string name="choose_series_title">Which series?</string>

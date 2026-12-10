@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -84,6 +85,7 @@ fun DuplicateMangaDialog(
     onConfirm: () -> Unit,
     onOpenManga: (manga: Manga) -> Unit,
     onMigrate: (manga: Manga) -> Unit,
+    onMerge: (manga: Manga) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -130,6 +132,7 @@ fun DuplicateMangaDialog(
                         duplicate = it,
                         getSource = { sourceManager.getOrStub(it.manga.source) },
                         onMigrate = { onMigrate(it.manga) },
+                        onMerge = { onMerge(it.manga) },
                         onDismissRequest = onDismissRequest,
                         onOpenManga = { onOpenManga(it.manga) },
                     )
@@ -176,6 +179,7 @@ private fun DuplicateMangaListItem(
     onDismissRequest: () -> Unit,
     onOpenManga: () -> Unit,
     onMigrate: () -> Unit,
+    onMerge: () -> Unit,
 ) {
     val source by produceState<Source?>(initialValue = null) { value = getSource() }
     val manga = duplicate.manga
@@ -285,6 +289,18 @@ private fun DuplicateMangaListItem(
                 maxLines = 1,
             )
         }
+
+        OutlinedButton(
+            onClick = {
+                onDismissRequest()
+                onMerge()
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = MaterialTheme.padding.extraSmall),
+        ) {
+            Text(text = stringResource(MR.strings.action_merge), maxLines = 1)
+        }
     }
 }
 
@@ -384,8 +400,11 @@ private fun calculateMangaCardHeight(
     val statusHeight = textMeasurer.measureHeight("", typography.bodySmall, 2, detailsConstraints)
     val sourceHeight = textMeasurer.measureHeight("", typography.labelSmall, 1, constraints)
 
-    val totalHeight = coverHeight + titleHeight + authorHeight + artistHeight + statusHeight + sourceHeight
-    return with(density) { ((2 * smallPadding) + totalHeight + (5 * extraSmallPadding)).toDp() }
+    val mergeButtonHeight = with(density) { ButtonDefaults.MinHeight.roundToPx() }
+
+    val totalHeight =
+        coverHeight + titleHeight + authorHeight + artistHeight + statusHeight + sourceHeight + mergeButtonHeight
+    return with(density) { ((2 * smallPadding) + totalHeight + (6 * extraSmallPadding)).toDp() }
 }
 
 private fun TextMeasurer.measureHeight(

@@ -18,6 +18,7 @@ import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.collectLatest
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.LocalNavigator
@@ -73,6 +74,10 @@ fun HistoryTab() {
                 onConfirm = { viewModel.addFavorite(dialog.manga) },
                 onOpenManga = { navigator.push(MangaRoute(it.id)) },
                 onMigrate = { viewModel.showMigrateDialog(dialog.manga, it) },
+                onMerge = { libraryManga ->
+                    viewModel.mergeIntoLibraryManga(dialog.manga, libraryManga)
+                    context.toast(context.stringResource(MR.strings.merged_into, libraryManga.title))
+                },
             )
         }
         is HistoryViewModel.Dialog.ChangeCategory -> {

@@ -81,6 +81,7 @@ import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
 import mihon.domain.manga.interactor.FindMissingChapters
+import mihon.domain.manga.interactor.MergeIntoLibraryManga
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import mihon.domain.track.interactor.SearchAlternativeTitles
 import tachiyomi.core.common.i18n.stringResource
@@ -138,6 +139,7 @@ class MangaViewModel(
     private val setLinkedManga: SetLinkedManga,
     private val searchAlternativeTitles: SearchAlternativeTitles,
     private val findMissingChapters: FindMissingChapters,
+    private val mergeIntoLibraryManga: MergeIntoLibraryManga,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getAvailableScanlators: GetAvailableScanlators,
     private val getExcludedScanlators: GetExcludedScanlators,
@@ -1232,6 +1234,14 @@ class MangaViewModel(
 
     fun showCoverDialog() {
         dialog.value = Dialog.FullCover
+    }
+
+    /** Fills in the missing chapters of [libraryManga], an entry of the same series, from [manga]. */
+    fun mergeIntoLibraryManga(manga: Manga, libraryManga: Manga) {
+        // Outlives the screen, which may close right after
+        appScope.launch {
+            mergeIntoLibraryManga(libraryManga = libraryManga, manga = manga)
+        }
     }
 
     fun showMigrateDialog(duplicate: Manga) {

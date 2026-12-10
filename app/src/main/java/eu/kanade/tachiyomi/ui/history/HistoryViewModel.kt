@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
+import mihon.domain.manga.interactor.MergeIntoLibraryManga
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.mapAsCheckboxState
 import tachiyomi.core.common.util.lang.SubscriberGate
@@ -62,6 +63,7 @@ class HistoryViewModel(
     private val addTracks: AddTracks,
     private val getCategories: GetCategories,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
+    private val mergeIntoLibraryManga: MergeIntoLibraryManga,
     private val getHistory: GetHistory,
     private val getManga: GetManga,
     private val getNextChapters: GetNextChapters,
@@ -193,6 +195,14 @@ class HistoryViewModel(
     private suspend fun getMangaCategoryIds(manga: Manga): List<Long> {
         return getCategories.await(manga.id)
             .map { it.id }
+    }
+
+    /** Fills in the missing chapters of [libraryManga], an entry of the same series, from [manga]. */
+    fun mergeIntoLibraryManga(manga: Manga, libraryManga: Manga) {
+        // Outlives the screen, which may close right after
+        appScope.launch {
+            mergeIntoLibraryManga(libraryManga = libraryManga, manga = manga)
+        }
     }
 
     fun addFavorite(mangaId: Long) {

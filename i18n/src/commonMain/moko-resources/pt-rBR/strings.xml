@@ -658,6 +658,7 @@
     <string name="action_unlink">Desvincular</string>
     <string name="missing_chapters_progress">Buscado em %1$d de %2$d fontes</string>
     <string name="missing_chapters_none_found">Nenhuma outra fonte tem capítulos que faltam nesta obra</string>
+    <string name="merged_into">Os capítulos que faltam vão aparecer em “%1$s”</string>
     <string name="action_merge">Mesclar</string>
     <string name="alternative_titles">Outros nomes</string>
     <string name="choose_series_title">Qual obra?</string>

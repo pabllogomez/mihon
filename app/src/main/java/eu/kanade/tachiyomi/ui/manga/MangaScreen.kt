@@ -223,6 +223,10 @@ fun MangaScreen(
                 onConfirm = { viewModel.toggleFavorite(onRemoved = {}, checkDuplicate = false) },
                 onOpenManga = { navigator.push(MangaRoute(it.id)) },
                 onMigrate = { viewModel.showMigrateDialog(it) },
+                onMerge = { libraryManga ->
+                    viewModel.mergeIntoLibraryManga(dialog.manga, libraryManga)
+                    navigator.replace(MangaRoute(libraryManga.id))
+                },
             )
         }
 

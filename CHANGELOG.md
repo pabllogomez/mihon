@@ -37,6 +37,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Support MangaBaka default status preference ("Plan To Read" or "Considering") ([@MajorTanya](https://github.com/MajorTanya)) ([#4434](https://github.com/mihonapp/mihon/pull/4434))
 - Search sources with the other names of a series: global search asks which series you mean, then searches with all its names from MangaBaka and AniList ([@pabllogomez](https://github.com/pabllogomez))
 - Fill in the chapters an entry lacks from the same series in other sources: "Other sources" on the entry's page searches every source for the missing chapters and links the ones you pick, and their chapters show in the entry's list ([@pabllogomez](https://github.com/pabllogomez))
+- Merge an entry into a library entry of the same series from the possible duplicates prompt, showing the chapters it lacks from the new source ([@pabllogomez](https://github.com/pabllogomez))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))

@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mihon.core.metro.AppCoroutineScope
+import mihon.domain.manga.interactor.MergeIntoLibraryManga
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.mapAsCheckboxState
 import tachiyomi.domain.category.interactor.GetCategories
@@ -73,6 +74,7 @@ class BrowseSourceViewModel(
     private val coverCache: CoverCache,
     private val getRemoteManga: GetRemoteManga,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
+    private val mergeIntoLibraryManga: MergeIntoLibraryManga,
     private val getCategories: GetCategories,
     private val setMangaCategories: SetMangaCategories,
     private val setMangaDefaultChapterFlags: SetMangaDefaultChapterFlags,
@@ -296,6 +298,14 @@ class BrowseSourceViewModel(
             .firstOrNull()
             ?.filterNot { it.isSystemCategory }
             .orEmpty()
+    }
+
+    /** Fills in the missing chapters of [libraryManga], an entry of the same series, from [manga]. */
+    fun mergeIntoLibraryManga(manga: Manga, libraryManga: Manga) {
+        // Outlives the screen, which may close right after
+        appScope.launch {
+            mergeIntoLibraryManga(libraryManga = libraryManga, manga = manga)
+        }
     }
 
     suspend fun getDuplicateLibraryManga(manga: Manga): List<MangaWithChapterCount> {
