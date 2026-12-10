@@ -116,6 +116,11 @@
         <item quantity="other">%d extension updates available</item>
     </plurals>
 
+    <plurals name="ext_install_many_count">
+        <item quantity="one">Install %d extension</item>
+        <item quantity="other">Install %d extensions</item>
+    </plurals>
+
     <plurals name="num_repos">
         <item quantity="one">%d store</item>
         <item quantity="other">%d stores</item>

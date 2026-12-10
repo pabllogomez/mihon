@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.kanade.presentation.browse.ExtensionScreen
 import eu.kanade.presentation.browse.PrivateExtensionUninstallDialog
 import eu.kanade.presentation.browse.UnsupportedExtensionDialog
+import eu.kanade.presentation.browse.components.InstallExtensionsDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.tachiyomi.extension.model.Extension
@@ -34,6 +35,8 @@ fun extensionsTab(
     val updatesCount by extensionsViewModel.updatesCount.collectAsStateWithLifecycle()
     var privateExtensionToUninstall by remember { mutableStateOf<Extension.Installed?>(null) }
     var showUnsupportedDialog by remember { mutableStateOf(false) }
+    // The languages to preselect in the dialog that installs several extensions, while it's open
+    var installManyLanguages by remember { mutableStateOf<Set<String>?>(null) }
     val installExtension = { extension: Extension.Available ->
         if (extension.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS) {
             extensionsViewModel.installExtension(extension)
@@ -47,6 +50,10 @@ fun extensionsTab(
         badgeNumber = updatesCount.takeIf { it > 0 },
         searchEnabled = true,
         actions = listOf(
+            AppBar.OverflowAction(
+                title = stringResource(MR.strings.ext_install_many),
+                onClick = { installManyLanguages = emptySet() },
+            ),
             AppBar.OverflowAction(
                 title = stringResource(MR.strings.action_filter),
                 onClick = { navigator.push(ExtensionFilterRoute) },
@@ -81,6 +88,7 @@ fun extensionsTab(
                 },
                 onClickItemCancel = extensionsViewModel::cancelInstallUpdateExtension,
                 onClickUpdateAll = extensionsViewModel::updateAllExtensions,
+                onClickInstallAll = { lang -> installManyLanguages = setOf(lang) },
                 onOpenWebView = { extension ->
                     extension.sources.getOrNull(0)?.let {
                         navigator.push(
@@ -112,6 +120,16 @@ fun extensionsTab(
                 )
             }
 
+            installManyLanguages?.let { initialLanguages ->
+                InstallExtensionsDialog(
+                    extensionsByLanguage = state.installableByLanguage(),
+                    initialLanguages = initialLanguages,
+                    confirmsEachInstall = state.installer?.requiresSystemPermission == true,
+                    onInstall = extensionsViewModel::installExtensions,
+                    onDismissRequest = { installManyLanguages = null },
+                )
+            }
+
             if (showUnsupportedDialog) {
                 UnsupportedExtensionDialog(
                     onDismissRequest = { showUnsupportedDialog = false },
@@ -119,4 +137,20 @@ fun extensionsTab(
             }
         },
     )
+}
+
+/** The extensions listed under each language that this version of the app can install. */
+private fun ExtensionsViewModel.State.installableByLanguage():
+    Map<ExtensionUiModel.Header.Text, List<Extension.Available>> {
+    return items.entries
+        .mapNotNull { (header, groupItems) ->
+            if (header !is ExtensionUiModel.Header.Text) return@mapNotNull null
+            val installable = groupItems
+                .map { it.extension }
+                .filterIsInstance<Extension.Available>()
+                .filter { it.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS }
+            header to installable
+        }
+        .filter { (_, installable) -> installable.isNotEmpty() }
+        .toMap()
 }

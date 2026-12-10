@@ -92,6 +92,7 @@ fun ExtensionScreen(
     onTrustExtension: (Extension.NotLoaded) -> Unit,
     onOpenExtension: (Extension.Loaded) -> Unit,
     onClickUpdateAll: () -> Unit,
+    onClickInstallAll: (lang: String) -> Unit,
     onRefresh: () -> Unit,
 ) {
     val navigator = LocalNavigator.current
@@ -134,6 +135,7 @@ fun ExtensionScreen(
                     onTrustExtension = onTrustExtension,
                     onOpenExtension = onOpenExtension,
                     onClickUpdateAll = onClickUpdateAll,
+                    onClickInstallAll = onClickInstallAll,
                 )
             }
         }
@@ -153,6 +155,7 @@ private fun ExtensionContent(
     onTrustExtension: (Extension.NotLoaded) -> Unit,
     onOpenExtension: (Extension.Loaded) -> Unit,
     onClickUpdateAll: () -> Unit,
+    onClickInstallAll: (lang: String) -> Unit,
 ) {
     val context = LocalContext.current
     var notLoadedState by remember { mutableStateOf<Extension.NotLoaded?>(null) }
@@ -204,6 +207,11 @@ private fun ExtensionContent(
                         ExtensionHeader(
                             text = header.text,
                             modifier = Modifier.animateItem(),
+                            action = {
+                                TextButton(onClick = { onClickInstallAll(header.lang) }) {
+                                    Text(text = stringResource(MR.strings.ext_install_all))
+                                }
+                            },
                         )
                     }
                 }

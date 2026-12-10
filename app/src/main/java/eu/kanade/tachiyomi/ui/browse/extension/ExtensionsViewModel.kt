@@ -18,7 +18,9 @@ import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
@@ -36,7 +39,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import tachiyomi.i18n.MR
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -62,6 +68,9 @@ class ExtensionsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), 0)
 
     private val isRefreshing = MutableStateFlow(false)
+
+    private val queuedInstalls = ConcurrentHashMap<String, Job>()
+    private val queuedInstallPermits = Semaphore(MAX_PARALLEL_QUEUED_INSTALLS)
 
     private fun extensionMapper(map: Map<String, InstallStep>): (Extension) -> ExtensionUiModel.Item = {
         ExtensionUiModel.Item(it, map[it.pkgName] ?: InstallStep.Idle)
@@ -181,6 +190,36 @@ class ExtensionsViewModel(
         }
     }
 
+    /**
+     * Installs [extensions] a few at a time, so a long list doesn't download every apk at once. An extension with
+     * sources in several languages is listed once per language but installed once.
+     */
+    fun installExtensions(extensions: List<Extension.Available>) {
+        extensions
+            .distinctBy { it.apkUrl }
+            .filter { it.pkgName !in currentDownloads.value }
+            .forEach { extension ->
+                addDownloadState(extension, InstallStep.Pending)
+                val job = viewModelScope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+                    try {
+                        queuedInstallPermits.withPermit { installQueued(extension) }
+                    } finally {
+                        queuedInstalls.remove(extension.pkgName)
+                    }
+                }
+                queuedInstalls[extension.pkgName] = job
+                job.start()
+            }
+    }
+
+    private suspend fun installQueued(extension: Extension.Available) {
+        // An error doesn't end the install's flow, so stop at either outcome to free the permit
+        val lastStep = extensionManager.installExtension(extension)
+            .onEach { installStep -> addDownloadState(extension, installStep) }
+            .first { it == InstallStep.Installed || it == InstallStep.Error }
+        if (lastStep == InstallStep.Installed) removeDownloadState(extension)
+    }
+
     fun updateExtension(extension: Extension.Installed) {
         viewModelScope.launch(Dispatchers.IO) {
             extensionManager.updateExtension(extension).collectToInstallUpdate(extension)
@@ -188,6 +227,7 @@ class ExtensionsViewModel(
     }
 
     fun cancelInstallUpdateExtension(extension: Extension) {
+        queuedInstalls.remove(extension.pkgName)?.cancel()
         extensionManager.cancelInstallUpdateExtension(extension)
         removeDownloadState(extension)
     }
@@ -226,6 +266,10 @@ class ExtensionsViewModel(
 
     fun trustExtension(extension: Extension.NotLoaded) {
         extensionManager.trust(extension)
+    }
+
+    private companion object {
+        const val MAX_PARALLEL_QUEUED_INSTALLS = 3
     }
 
     @Immutable
