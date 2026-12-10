@@ -251,6 +251,10 @@ class ExtensionsViewModel(
         extensionManager.uninstallExtension(extension)
     }
 
+    fun uninstallExtensions(extensions: List<Extension.Installed>) {
+        extensions.forEach(extensionManager::uninstallExtension)
+    }
+
     fun findAvailableExtensions() {
         viewModelScope.launch(Dispatchers.IO) {
             isRefreshing.update { true }

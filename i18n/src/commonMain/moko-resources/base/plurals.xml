@@ -121,6 +121,11 @@
         <item quantity="other">Install %d extensions</item>
     </plurals>
 
+    <plurals name="ext_uninstall_many_count">
+        <item quantity="one">Uninstall %d extension</item>
+        <item quantity="other">Uninstall %d extensions</item>
+    </plurals>
+
     <plurals name="num_repos">
         <item quantity="one">%d store</item>
         <item quantity="other">%d stores</item>

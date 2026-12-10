@@ -515,6 +515,8 @@
     <string name="ext_install_many_all_languages">Todos</string>
     <string name="ext_install_many_content">Conteúdo</string>
     <string name="ext_install_many_confirm_each">O Android vai pedir para confirmar cada extensão. Para instalar sem confirmar, escolha o instalador Privado ou Shizuku em Configurações → Avançado.</string>
+    <string name="ext_uninstall_many">Remover várias extensões</string>
+    <string name="ext_uninstall_many_confirm_each">O Android vai pedir para confirmar cada extensão instalada no sistema.</string>
     <string name="pref_auto_clear_chapter_cache">Limpar o cache de capítulos ao abrir o aplicativo</string>
     <string name="clear_database_source_item_count">%1$d itens que não estão na biblioteca no banco de dados</string>
     <string name="database_clean">Nada a ser limpo</string>

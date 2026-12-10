@@ -12,6 +12,7 @@ import eu.kanade.presentation.browse.ExtensionScreen
 import eu.kanade.presentation.browse.PrivateExtensionUninstallDialog
 import eu.kanade.presentation.browse.UnsupportedExtensionDialog
 import eu.kanade.presentation.browse.components.InstallExtensionsDialog
+import eu.kanade.presentation.browse.components.UninstallExtensionsDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.tachiyomi.extension.model.Extension
@@ -37,6 +38,7 @@ fun extensionsTab(
     var showUnsupportedDialog by remember { mutableStateOf(false) }
     // The languages to preselect in the dialog that installs several extensions, while it's open
     var installManyLanguages by remember { mutableStateOf<Set<String>?>(null) }
+    var showUninstallManyDialog by remember { mutableStateOf(false) }
     val installExtension = { extension: Extension.Available ->
         if (extension.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS) {
             extensionsViewModel.installExtension(extension)
@@ -53,6 +55,10 @@ fun extensionsTab(
             AppBar.OverflowAction(
                 title = stringResource(MR.strings.ext_install_many),
                 onClick = { installManyLanguages = emptySet() },
+            ),
+            AppBar.OverflowAction(
+                title = stringResource(MR.strings.ext_uninstall_many),
+                onClick = { showUninstallManyDialog = true },
             ),
             AppBar.OverflowAction(
                 title = stringResource(MR.strings.action_filter),
@@ -130,6 +136,14 @@ fun extensionsTab(
                 )
             }
 
+            if (showUninstallManyDialog) {
+                UninstallExtensionsDialog(
+                    extensions = state.installed(),
+                    onUninstall = extensionsViewModel::uninstallExtensions,
+                    onDismissRequest = { showUninstallManyDialog = false },
+                )
+            }
+
             if (showUnsupportedDialog) {
                 UnsupportedExtensionDialog(
                     onDismissRequest = { showUnsupportedDialog = false },
@@ -153,4 +167,13 @@ private fun ExtensionsViewModel.State.installableByLanguage():
         }
         .filter { (_, installable) -> installable.isNotEmpty() }
         .toMap()
+}
+
+private fun ExtensionsViewModel.State.installed(): List<Extension.Installed> {
+    return items.values
+        .flatten()
+        .map { it.extension }
+        .filterIsInstance<Extension.Installed>()
+        .distinctBy { it.pkgName }
+        .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 }

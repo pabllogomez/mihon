@@ -31,6 +31,12 @@
         <item quantity="many">Instalar %d extensões</item>
         <item quantity="other">Instalar %d extensões</item>
     </plurals>
+
+    <plurals name="ext_uninstall_many_count">
+        <item quantity="one">Remover %d extensão</item>
+        <item quantity="many">Remover %d extensões</item>
+        <item quantity="other">Remover %d extensões</item>
+    </plurals>
     <plurals name="download_queue_summary">
         <item quantity="one">%1$s restante</item>
         <item quantity="many">%1$s restantes</item>
