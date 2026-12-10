@@ -23,6 +23,10 @@ DELETE FROM manga_link
 WHERE manga_id = :mangaId
 AND linked_manga_id = :linkedMangaId;
 
+getAll:
+SELECT manga_id, linked_manga_id
+FROM manga_link;
+
 getLinkedMangaIds:
 SELECT linked_manga_id
 FROM manga_link

@@ -15,6 +15,15 @@ class GetLinkedManga(
         return mangaRepository.getLinkedMangaIdsAsFlow(mangaId)
     }
 
+    /** Every link, as the entry's id to the linked entry's id. */
+    fun subscribeAllLinks(): Flow<List<Pair<Long, Long>>> {
+        return mangaRepository.getMangaLinksAsFlow()
+    }
+
+    suspend fun awaitAllLinks(): List<Pair<Long, Long>> {
+        return mangaRepository.getMangaLinks()
+    }
+
     suspend fun await(mangaId: Long): List<Manga> {
         return mangaRepository.getLinkedMangaIds(mangaId).map { mangaRepository.getMangaById(it) }
     }

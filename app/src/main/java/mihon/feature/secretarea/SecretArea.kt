@@ -24,6 +24,7 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.interactor.GetLibraryManga
+import tachiyomi.domain.manga.interactor.GetLinkedManga
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -38,6 +39,7 @@ class SecretArea(
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val preferences: SecurityPreferences,
     private val getLibraryManga: GetLibraryManga,
+    private val getLinkedManga: GetLinkedManga,
 ) {
 
     private val unlocked = MutableStateFlow(false)
@@ -74,7 +76,13 @@ class SecretArea(
     /** The entries to hide right now: those marked secret and those in a secret category. */
     val hiddenMangaIds: Flow<Set<Long>> = isHiding.flatMapLatest { isHiding ->
         if (!isHiding) return@flatMapLatest flowOf(emptySet())
-        combine(secretMangaIds, secretCategoryIds, getLibraryManga.subscribe(), ::secretIds)
+        combine(
+            secretMangaIds,
+            secretCategoryIds,
+            getLibraryManga.subscribe(),
+            getLinkedManga.subscribeAllLinks(),
+            ::secretIds,
+        )
     }
 
     /**
@@ -87,8 +95,9 @@ class SecretArea(
             secretMangaIds,
             secretCategoryIds,
             getLibraryManga.subscribe(),
-        ) { isSetUp, mangaIds, categoryIds, library ->
-            if (isSetUp) secretIds(mangaIds, categoryIds, library) else emptySet()
+            getLinkedManga.subscribeAllLinks(),
+        ) { isSetUp, mangaIds, categoryIds, library, links ->
+            if (isSetUp) secretIds(mangaIds, categoryIds, library, links) else emptySet()
         }
             .stateIn(appScope, SharingStarted.Eagerly, emptySet())
     }
@@ -100,15 +109,25 @@ class SecretArea(
             preferences.secretMangaIds.get().toIds(),
             preferences.secretCategoryIds.get().toIds(),
             getLibraryManga.await(),
+            getLinkedManga.awaitAllLinks(),
         )
     }
 
-    private fun secretIds(mangaIds: Set<Long>, categoryIds: Set<Long>, library: List<LibraryManga>): Set<Long> {
-        if (categoryIds.isEmpty()) return mangaIds
+    private fun secretIds(
+        mangaIds: Set<Long>,
+        categoryIds: Set<Long>,
+        library: List<LibraryManga>,
+        links: List<Pair<Long, Long>>,
+    ): Set<Long> {
         val inSecretCategories = library
             .filter { libraryManga -> libraryManga.categories.any { it in categoryIds } }
             .map { it.id }
-        return mangaIds + inSecretCategories
+        val secretEntries = mangaIds + inSecretCategories
+        // An entry and the same series linked from other sources are one series, so they're secret together
+        val linkedToSecretEntries = links
+            .filter { (mangaId, _) -> mangaId in secretEntries }
+            .map { (_, linkedMangaId) -> linkedMangaId }
+        return secretEntries + linkedToSecretEntries
     }
 
     sealed interface PinResult {

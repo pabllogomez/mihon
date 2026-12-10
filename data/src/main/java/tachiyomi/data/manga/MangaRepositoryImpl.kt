@@ -183,6 +183,14 @@ class MangaRepositoryImpl(
         return database.manga_linkQueries.getLinkedMangaIds(mangaId).subscribeToList()
     }
 
+    override suspend fun getMangaLinks(): List<Pair<Long, Long>> {
+        return database.manga_linkQueries.getAll(::Pair).awaitAsList()
+    }
+
+    override fun getMangaLinksAsFlow(): Flow<List<Pair<Long, Long>>> {
+        return database.manga_linkQueries.getAll(::Pair).subscribeToList()
+    }
+
     override suspend fun linkManga(mangaId: Long, linkedMangaId: Long) {
         database.manga_linkQueries.insert(mangaId = mangaId, linkedMangaId = linkedMangaId)
     }

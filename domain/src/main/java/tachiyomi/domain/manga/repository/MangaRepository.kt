@@ -54,6 +54,11 @@ interface MangaRepository {
 
     fun getLinkedMangaIdsAsFlow(mangaId: Long): Flow<List<Long>>
 
+    /** Every link, as the entry's id to the linked entry's id. */
+    suspend fun getMangaLinks(): List<Pair<Long, Long>>
+
+    fun getMangaLinksAsFlow(): Flow<List<Pair<Long, Long>>>
+
     suspend fun linkManga(mangaId: Long, linkedMangaId: Long)
 
     suspend fun unlinkManga(mangaId: Long, linkedMangaId: Long)
