@@ -45,6 +45,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -54,6 +55,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -66,6 +68,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -77,7 +80,9 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
+import mihon.domain.manga.interactor.FindMissingChapters
 import mihon.domain.source.interactor.UpdateMangaFromRemote
+import mihon.domain.track.interactor.SearchAlternativeTitles
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -96,9 +101,12 @@ import tachiyomi.domain.chapter.model.NoChaptersException
 import tachiyomi.domain.chapter.service.calculateChapterGap
 import tachiyomi.domain.chapter.service.getChapterSort
 import tachiyomi.domain.chapter.service.missingChaptersCount
+import tachiyomi.domain.chapter.service.missingChaptersFromLinked
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
+import tachiyomi.domain.manga.interactor.GetLinkedManga
 import tachiyomi.domain.manga.interactor.GetMangaWithChapters
+import tachiyomi.domain.manga.interactor.SetLinkedManga
 import tachiyomi.domain.manga.interactor.SetMangaChapterFlags
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaWithChapterCount
@@ -126,6 +134,10 @@ class MangaViewModel(
     private val downloadManager: DownloadManager,
     private val downloadCache: DownloadCache,
     private val getMangaAndChapters: GetMangaWithChapters,
+    private val getLinkedManga: GetLinkedManga,
+    private val setLinkedManga: SetLinkedManga,
+    private val searchAlternativeTitles: SearchAlternativeTitles,
+    private val findMissingChapters: FindMissingChapters,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getAvailableScanlators: GetAvailableScanlators,
     private val getExcludedScanlators: GetExcludedScanlators,
@@ -215,6 +227,20 @@ class MangaViewModel(
         }
     }
 
+    private val linkedMangaAndChapters = getLinkedManga.subscribeIds(mangaId)
+        .distinctUntilChanged()
+        .flatMapLatest { linkedIds ->
+            if (linkedIds.isEmpty()) {
+                flowOf(emptyList())
+            } else {
+                val linkedFlows = linkedIds.map { linkedId ->
+                    flow { emitAll(getMangaAndChapters.subscribe(linkedId, applyScanlatorFilter = true)) }
+                }
+                combine(linkedFlows) { it.toList() }
+            }
+        }
+        .distinctUntilChanged()
+
     private val mangaAndChapters = combine(
         flow {
             // So an entry outside the library isn't shown with its old chapter settings first
@@ -222,15 +248,22 @@ class MangaViewModel(
             emitAll(getMangaAndChapters.subscribe(mangaId, applyScanlatorFilter = true))
         }
             .distinctUntilChanged(),
+        linkedMangaAndChapters,
         downloadCache.changes.pausedWhileUnsubscribed(),
         downloadManager.queueState.pausedWhileUnsubscribed(),
-    ) { (manga, chapters), _, _ ->
+    ) { (manga, chapters), linked, _, _ ->
         val source = sourceManager.getOrStub(manga.source)
+        val addedChapters = missingChaptersFromLinked(chapters, linked.map { (_, linkedChapters) -> linkedChapters })
+        val linkedItems = linked.zip(addedChapters).flatMap { (linkedEntry, added) ->
+            val linkedManga = linkedEntry.first
+            added.toChapterListItems(linkedManga, sourceName = sourceManager.getOrStub(linkedManga.source).name)
+        }
         MangaAndChapters(
             manga = manga,
             source = source,
             sourceName = source.getNameForMangaInfo(sourcePreferences),
-            chapters = chapters.toChapterListItems(manga),
+            chapters = chapters.toChapterListItems(manga) + linkedItems,
+            linkedManga = linked.map { (linkedManga, _) -> linkedManga },
         )
     }
 
@@ -273,6 +306,7 @@ class MangaViewModel(
             manga = mangaAndChapters.manga,
             source = mangaAndChapters.source,
             sourceName = mangaAndChapters.sourceName,
+            linkedManga = mangaAndChapters.linkedManga,
             isFromSource = isFromSource,
             chapters = mangaAndChapters.chapters.map { item ->
                 val downloadState = downloads[item.id]
@@ -309,13 +343,13 @@ class MangaViewModel(
     init {
         viewModelScope.launch(Dispatchers.Default) {
             downloadManager.statusFlow()
-                .filter { it.manga.id == mangaId }
+                .filter { isShownManga(it.manga.id) }
                 .catch { logcat(LogPriority.ERROR, it) }
                 .collect(::updateDownloadState)
         }
         viewModelScope.launch(Dispatchers.Default) {
             downloadManager.progressFlow()
-                .filter { it.manga.id == mangaId }
+                .filter { isShownManga(it.manga.id) }
                 .catch { logcat(LogPriority.ERROR, it) }
                 .collect { downloadProgress[it.chapter.id] = it.progress }
         }
@@ -373,6 +407,9 @@ class MangaViewModel(
             if (manualFetch) {
                 downloadNewChapters(update.newChapters)
             }
+            if (updateChapters) {
+                fetchLinkedChapters(manualFetch)
+            }
         } catch (_: CancellationException) {
             // ignore
         } catch (e: Exception) {
@@ -385,6 +422,103 @@ class MangaViewModel(
 
             viewModelScope.launch {
                 snackbarHostState.showSnackbar(message = message)
+            }
+        }
+    }
+
+    private suspend fun fetchLinkedChapters(manualFetch: Boolean) {
+        getLinkedManga.await(mangaId).forEach { linkedManga ->
+            updateMangaFromRemote(
+                manga = linkedManga,
+                updateChapters = true,
+                manualFetch = manualFetch,
+            )
+                .onFailure { logcat(LogPriority.ERROR, it) { "Failed to update linked entry ${linkedManga.id}" } }
+        }
+    }
+
+    private fun isShownManga(id: Long): Boolean {
+        return id == mangaId || successState?.linkedManga?.any { it.id == id } == true
+    }
+
+    fun unlinkManga(linkedManga: Manga) {
+        viewModelScope.launch {
+            setLinkedManga.unlink(mangaId = mangaId, linkedMangaId = linkedManga.id)
+        }
+    }
+
+    private var missingChaptersJob: Job? = null
+
+    fun showOtherSourcesDialog() {
+        dialog.value = Dialog.OtherSources()
+    }
+
+    private fun updateOtherSourcesDialog(function: (Dialog.OtherSources) -> Dialog.OtherSources) {
+        dialog.update { current -> if (current is Dialog.OtherSources) function(current) else current }
+    }
+
+    fun findMissingChapters() {
+        val manga = successState?.manga ?: return
+        missingChaptersJob?.cancel()
+        missingChaptersJob = viewModelScope.launch(Dispatchers.IO) {
+            updateOtherSourcesDialog { it.copy(step = OtherSourcesStep.LookingUpTitles, matches = emptyList()) }
+            val series = searchAlternativeTitles(manga.title)
+            if (series.isEmpty()) {
+                searchSourcesForMissingChapters(listOf(manga.title))
+            } else {
+                updateOtherSourcesDialog { it.copy(step = OtherSourcesStep.ChoosingSeries(manga.title, series)) }
+            }
+        }
+    }
+
+    fun onMissingChaptersSeriesChosen(series: TitleSearchResult?) {
+        val dialog = dialog.value as? Dialog.OtherSources ?: return
+        val step = dialog.step as? OtherSourcesStep.ChoosingSeries ?: return
+        val titles = if (series == null) {
+            listOf(step.query)
+        } else {
+            SearchAlternativeTitles.titlesToSearch(step.query, series)
+        }
+        missingChaptersJob?.cancel()
+        missingChaptersJob = viewModelScope.launch(Dispatchers.IO) {
+            searchSourcesForMissingChapters(titles)
+        }
+    }
+
+    private suspend fun searchSourcesForMissingChapters(titles: List<String>) {
+        val state = successState ?: return
+        val knownNumbers = state.chapters
+            .filter { it.chapter.isRecognizedNumber }
+            .mapTo(HashSet()) { it.chapter.chapterNumber }
+        val excludedSourceIds = (state.linkedManga + state.manga).mapTo(HashSet()) { it.source }
+        updateOtherSourcesDialog { it.copy(step = OtherSourcesStep.Searching(searched = 0, total = 0)) }
+        findMissingChapters.search(titles, knownNumbers, excludedSourceIds).collect { event ->
+            when (event) {
+                is FindMissingChapters.Event.Started -> updateOtherSourcesDialog {
+                    it.copy(step = OtherSourcesStep.Searching(searched = 0, total = event.sourceCount))
+                }
+                is FindMissingChapters.Event.SourceDone -> updateOtherSourcesDialog { current ->
+                    val step = current.step as? OtherSourcesStep.Searching ?: return@updateOtherSourcesDialog current
+                    val matches = (current.matches + listOfNotNull(event.match))
+                        .sortedByDescending { it.missingNumbers.size }
+                    current.copy(step = step.copy(searched = step.searched + 1), matches = matches)
+                }
+            }
+        }
+        updateOtherSourcesDialog { it.copy(step = OtherSourcesStep.Done) }
+    }
+
+    fun linkMissingChaptersMatch(match: FindMissingChapters.Match) {
+        viewModelScope.launch {
+            setLinkedManga.link(mangaId = mangaId, linkedMangaId = match.manga.id)
+            val addedNumbers = match.missingNumbers.toSet()
+            // What the linked entry adds is no longer missing for the other matches
+            updateOtherSourcesDialog { current ->
+                val remaining = current.matches
+                    .filter { it.manga.id != match.manga.id }
+                    .map { it.copy(missingNumbers = it.missingNumbers - addedNumbers) }
+                    .filter { it.missingNumbers.isNotEmpty() }
+                current.copy(matches = remaining)
             }
         }
     }
@@ -593,7 +727,7 @@ class MangaViewModel(
         return downloadProgress[chapterId] ?: 0
     }
 
-    private fun List<Chapter>.toChapterListItems(manga: Manga): List<ChapterList.Item> {
+    private fun List<Chapter>.toChapterListItems(manga: Manga, sourceName: String? = null): List<ChapterList.Item> {
         val isLocal = manga.isLocal()
         val queuedDownloads = if (isLocal) emptyMap() else downloadManager.getQueuedDownloadsByChapterId()
         val downloadedChapterIds = if (isLocal) emptySet() else downloadManager.getDownloadedChapterIds(this, manga)
@@ -609,6 +743,7 @@ class MangaViewModel(
             ChapterList.Item(
                 chapter = chapter,
                 downloadState = downloadState,
+                sourceName = sourceName,
             )
         }
     }
@@ -842,8 +977,11 @@ class MangaViewModel(
      * @param chapters the list of chapters to download.
      */
     private suspend fun downloadChapters(chapters: List<Chapter>) {
-        val manga = successState?.manga ?: return
-        downloadManager.downloadChapters(manga, chapters)
+        val state = successState ?: return
+        chapters.groupBy { it.mangaId }.forEach { (chapterMangaId, mangaChapters) ->
+            val chapterManga = state.getManga(chapterMangaId) ?: return@forEach
+            downloadManager.downloadChapters(chapterManga, mangaChapters)
+        }
     }
 
     /**
@@ -869,10 +1007,17 @@ class MangaViewModel(
         val state = successState ?: return
         // Outlives the screen, which the delete dialog usually closes along with
         appScope.launch {
-            try {
-                downloadManager.deleteChapters(chapters, state.manga, state.source)
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e)
+            chapters.groupBy { it.mangaId }.forEach { (chapterMangaId, mangaChapters) ->
+                val chapterManga = state.getManga(chapterMangaId) ?: return@forEach
+                try {
+                    downloadManager.deleteChapters(
+                        mangaChapters,
+                        chapterManga,
+                        sourceManager.getOrStub(chapterManga.source),
+                    )
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e)
+                }
             }
         }
     }
@@ -1066,9 +1211,14 @@ class MangaViewModel(
         data object RemoveFromLibrary : Dialog
         data object SettingsSheet : Dialog
         data object FullCover : Dialog
+        data class OtherSources(
+            val step: OtherSourcesStep = OtherSourcesStep.Idle,
+            val matches: List<FindMissingChapters.Match> = emptyList(),
+        ) : Dialog
     }
 
     fun dismissDialog() {
+        missingChaptersJob?.cancel()
         dialog.value = null
     }
 
@@ -1100,7 +1250,16 @@ class MangaViewModel(
         val source: Source,
         val sourceName: String,
         val chapters: List<ChapterList.Item>,
+        val linkedManga: List<Manga>,
     )
+
+    sealed interface OtherSourcesStep {
+        data object Idle : OtherSourcesStep
+        data object LookingUpTitles : OtherSourcesStep
+        data class ChoosingSeries(val query: String, val series: List<TitleSearchResult>) : OtherSourcesStep
+        data class Searching(val searched: Int, val total: Int) : OtherSourcesStep
+        data object Done : OtherSourcesStep
+    }
 
     sealed interface State {
         @Immutable
@@ -1111,6 +1270,8 @@ class MangaViewModel(
             val manga: Manga,
             val source: Source,
             val sourceName: String,
+            /** The same series in other sources, filling in the chapters this entry lacks. */
+            val linkedManga: List<Manga> = emptyList(),
             val isFromSource: Boolean,
             val chapters: List<ChapterList.Item>,
             val availableScanlators: Set<String>,
@@ -1124,6 +1285,10 @@ class MangaViewModel(
         ) : State {
             val processedChapters by lazy {
                 chapters.applyFilters(manga).toList()
+            }
+
+            fun getManga(id: Long): Manga? {
+                return if (id == manga.id) manga else linkedManga.find { it.id == id }
             }
 
             val isAnySelected by lazy {
@@ -1193,7 +1358,14 @@ class MangaViewModel(
                 val unreadFilter = manga.unreadFilter
                 val downloadedFilter = manga.downloadedFilter(downloadedOnly)
                 val bookmarkedFilter = manga.bookmarkedFilter
-                val chapterSort = getChapterSort(manga)
+                // Chapters from other sources have no place in this source's order, so the number orders them
+                val chapterSort = if (linkedManga.isNotEmpty() && manga.sorting == Manga.CHAPTER_SORTING_SOURCE) {
+                    val numberSortingFlags = (manga.chapterFlags and Manga.CHAPTER_SORTING_MASK.inv()) or
+                        Manga.CHAPTER_SORTING_NUMBER
+                    getChapterSort(manga.copy(chapterFlags = numberSortingFlags))
+                } else {
+                    getChapterSort(manga)
+                }
                 return asSequence()
                     .filter { (chapter) -> applyFilter(unreadFilter) { !chapter.read } }
                     .filter { (chapter) -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
@@ -1217,6 +1389,8 @@ sealed class ChapterList {
         val chapter: Chapter,
         val downloadState: Download.State,
         val selected: Boolean = false,
+        /** The source the chapter comes from when it isn't the entry's own, i.e. from a linked entry. */
+        val sourceName: String? = null,
     ) : ChapterList() {
         val id = chapter.id
         val isDownloaded = downloadState == Download.State.DOWNLOADED

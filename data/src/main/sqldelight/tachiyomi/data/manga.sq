@@ -196,6 +196,11 @@ AND (
         WHERE chapter.manga_id = manga.id
         AND (user_read = 1 OR user_last_page_read != 0)
     )
+)
+AND NOT EXISTS (
+    SELECT 1
+    FROM manga_link
+    WHERE manga_link.linked_manga_id = manga.id
 );
 
 insertReturningId:

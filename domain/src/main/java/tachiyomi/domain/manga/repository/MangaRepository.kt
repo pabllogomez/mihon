@@ -49,6 +49,15 @@ interface MangaRepository {
 
     suspend fun setExcludedScanlators(mangaId: Long, excludedScanlators: Set<String>)
 
+    /** The same series in other sources, whose chapters fill in the ones [mangaId] lacks. */
+    suspend fun getLinkedMangaIds(mangaId: Long): List<Long>
+
+    fun getLinkedMangaIdsAsFlow(mangaId: Long): Flow<List<Long>>
+
+    suspend fun linkManga(mangaId: Long, linkedMangaId: Long)
+
+    suspend fun unlinkManga(mangaId: Long, linkedMangaId: Long)
+
     suspend fun update(update: MangaUpdate): Boolean
 
     suspend fun updateRemote(update: MangaRemoteUpdate): Boolean

@@ -1,0 +1,12 @@
+CREATE TABLE manga_link(
+    manga_id INTEGER NOT NULL,
+    linked_manga_id INTEGER NOT NULL,
+    PRIMARY KEY(manga_id, linked_manga_id),
+    CHECK(manga_id != linked_manga_id),
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE,
+    FOREIGN KEY(linked_manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX manga_link_linked_manga_id_index ON manga_link(linked_manga_id);

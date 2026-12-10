@@ -1,0 +1,30 @@
+-- A manga whose missing chapters are filled in from other sources: linked_manga_id is the same series in
+-- another source, kept outside the library.
+CREATE TABLE manga_link(
+    manga_id INTEGER NOT NULL,
+    linked_manga_id INTEGER NOT NULL,
+    PRIMARY KEY(manga_id, linked_manga_id),
+    CHECK(manga_id != linked_manga_id),
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE,
+    FOREIGN KEY(linked_manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX manga_link_linked_manga_id_index ON manga_link(linked_manga_id);
+
+insert:
+INSERT INTO manga_link(manga_id, linked_manga_id)
+VALUES (:mangaId, :linkedMangaId)
+ON CONFLICT(manga_id, linked_manga_id) DO NOTHING;
+
+delete:
+DELETE FROM manga_link
+WHERE manga_id = :mangaId
+AND linked_manga_id = :linkedMangaId;
+
+getLinkedMangaIds:
+SELECT linked_manga_id
+FROM manga_link
+WHERE manga_id = :mangaId
+ORDER BY rowid;

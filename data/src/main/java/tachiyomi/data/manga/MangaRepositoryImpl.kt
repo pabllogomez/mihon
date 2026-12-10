@@ -175,6 +175,22 @@ class MangaRepositoryImpl(
         }
     }
 
+    override suspend fun getLinkedMangaIds(mangaId: Long): List<Long> {
+        return database.manga_linkQueries.getLinkedMangaIds(mangaId).awaitAsList()
+    }
+
+    override fun getLinkedMangaIdsAsFlow(mangaId: Long): Flow<List<Long>> {
+        return database.manga_linkQueries.getLinkedMangaIds(mangaId).subscribeToList()
+    }
+
+    override suspend fun linkManga(mangaId: Long, linkedMangaId: Long) {
+        database.manga_linkQueries.insert(mangaId = mangaId, linkedMangaId = linkedMangaId)
+    }
+
+    override suspend fun unlinkManga(mangaId: Long, linkedMangaId: Long) {
+        database.manga_linkQueries.delete(mangaId = mangaId, linkedMangaId = linkedMangaId)
+    }
+
     override suspend fun update(update: MangaUpdate): Boolean {
         return try {
             partialUpdate(update)

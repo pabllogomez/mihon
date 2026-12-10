@@ -20,12 +20,14 @@ import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEventBus
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.domain.manga.model.toSManga
+import eu.kanade.presentation.browse.components.ChooseSeriesDialog
 import eu.kanade.presentation.browse.components.RemoveMangaDialog
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.manga.ChapterSettingsDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.manga.EditCoverAction
 import eu.kanade.presentation.manga.MangaScreen
+import eu.kanade.presentation.manga.OtherSourcesDialog
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
@@ -169,6 +171,7 @@ fun MangaScreen(
             navigator.push(MigrationConfigRoute(successState.manga.id))
         }.takeIf { successState.manga.favorite },
         onEditNotesClicked = { navigator.push(MangaNotesRoute(mangaId = successState.manga.id)) },
+        onOtherSourcesClicked = viewModel::showOtherSourcesDialog.takeIf { isHttpSource },
         onMultiBookmarkClicked = viewModel::bookmarkChapters,
         onMultiMarkAsReadClicked = viewModel::markChaptersRead,
         onMarkPreviousAsReadClicked = viewModel::markPreviousChapterRead,
@@ -221,6 +224,28 @@ fun MangaScreen(
                 onOpenManga = { navigator.push(MangaRoute(it.id)) },
                 onMigrate = { viewModel.showMigrateDialog(it) },
             )
+        }
+
+        is MangaViewModel.Dialog.OtherSources -> {
+            val step = dialog.step
+            if (step is MangaViewModel.OtherSourcesStep.ChoosingSeries) {
+                ChooseSeriesDialog(
+                    query = step.query,
+                    series = step.series,
+                    onChoose = viewModel::onMissingChaptersSeriesChosen,
+                )
+            } else {
+                OtherSourcesDialog(
+                    linkedManga = successState.linkedManga,
+                    step = step,
+                    matches = dialog.matches,
+                    onDismissRequest = onDismissRequest,
+                    onFindMissingChapters = viewModel::findMissingChapters,
+                    onLink = viewModel::linkMissingChaptersMatch,
+                    onUnlink = viewModel::unlinkManga,
+                    onOpenManga = { navigator.push(MangaRoute(it.id, true)) },
+                )
+            }
         }
 
         is MangaViewModel.Dialog.Migrate -> {

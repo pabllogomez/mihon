@@ -40,6 +40,12 @@
         <item quantity="many">Concluído em %1$s com %2$s erros</item>
         <item quantity="other">Concluído em %1$s com %2$s erros</item>
     </plurals>
+    <plurals name="missing_chapters_found">
+        <item quantity="one">+%1$d capítulo: %2$s</item>
+        <item quantity="many">+%1$d capítulos: %2$s</item>
+        <item quantity="other">+%1$d capítulos: %2$s</item>
+    </plurals>
+
     <plurals name="manga_num_chapters">
         <item quantity="one">%1$s capítulo</item>
         <item quantity="many">%1$s capítulos</item>

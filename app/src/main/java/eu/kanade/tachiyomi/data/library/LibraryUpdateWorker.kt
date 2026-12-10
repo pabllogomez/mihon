@@ -65,6 +65,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_R
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_OUTSIDE_RELEASE_PERIOD
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.interactor.GetLibraryManga
+import tachiyomi.domain.manga.interactor.GetLinkedManga
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.SourceNotInstalledException
@@ -95,6 +96,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     @Inject private lateinit var getLibraryManga: GetLibraryManga
 
     @Inject private lateinit var getManga: GetManga
+
+    @Inject private lateinit var getLinkedManga: GetLinkedManga
 
     @Inject private lateinit var fetchInterval: FetchInterval
 
@@ -365,6 +368,12 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
             fetchWindow = fetchWindow,
         )
             .getOrThrow()
+
+        // A linked entry that fails to update shouldn't fail the entry it fills in
+        getLinkedManga.await(manga.id).forEach { linkedManga ->
+            updateMangaFromRemote(manga = linkedManga, updateChapters = true, fetchWindow = fetchWindow)
+                .onFailure { logcat(LogPriority.WARN, it) { "Failed to update linked entry ${linkedManga.id}" } }
+        }
 
         return if (update.manga.favorite) update.newChapters else emptyList()
     }

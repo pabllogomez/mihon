@@ -61,6 +61,11 @@
         <item quantity="other">Missing %1$s chapters</item>
     </plurals>
 
+    <plurals name="missing_chapters_found">
+        <item quantity="one">+%1$d chapter: %2$s</item>
+        <item quantity="other">+%1$d chapters: %2$s</item>
+    </plurals>
+
     <plurals name="manga_num_chapters">
         <item quantity="one">%1$s chapter</item>
         <item quantity="other">%1$s chapters</item>
