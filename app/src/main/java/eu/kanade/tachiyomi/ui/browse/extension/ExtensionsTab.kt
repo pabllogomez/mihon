@@ -12,6 +12,7 @@ import eu.kanade.presentation.browse.ExtensionScreen
 import eu.kanade.presentation.browse.PrivateExtensionUninstallDialog
 import eu.kanade.presentation.browse.UnsupportedExtensionDialog
 import eu.kanade.presentation.browse.components.InstallExtensionsDialog
+import eu.kanade.presentation.browse.components.TestExtensionsDialog
 import eu.kanade.presentation.browse.components.UninstallExtensionsDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
@@ -55,6 +56,10 @@ fun extensionsTab(
             AppBar.OverflowAction(
                 title = stringResource(MR.strings.ext_install_many),
                 onClick = { installManyLanguages = emptySet() },
+            ),
+            AppBar.OverflowAction(
+                title = stringResource(MR.strings.ext_test_installed),
+                onClick = extensionsViewModel::testInstalledExtensions,
             ),
             AppBar.OverflowAction(
                 title = stringResource(MR.strings.ext_uninstall_many),
@@ -133,6 +138,15 @@ fun extensionsTab(
                     confirmsEachInstall = state.installer?.requiresSystemPermission == true,
                     onInstall = extensionsViewModel::installExtensions,
                     onDismissRequest = { installManyLanguages = null },
+                )
+            }
+
+            val extensionTest by extensionsViewModel.extensionTest.collectAsStateWithLifecycle()
+            extensionTest?.let { test ->
+                TestExtensionsDialog(
+                    test = test,
+                    onUninstall = extensionsViewModel::uninstallExtensions,
+                    onDismissRequest = extensionsViewModel::dismissExtensionTest,
                 )
             }
 

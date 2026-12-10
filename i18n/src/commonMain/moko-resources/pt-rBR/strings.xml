@@ -517,6 +517,14 @@
     <string name="ext_install_many_confirm_each">O Android vai pedir para confirmar cada extensão. Para instalar sem confirmar, escolha o instalador Privado ou Shizuku em Configurações → Avançado.</string>
     <string name="ext_uninstall_many">Remover várias extensões</string>
     <string name="ext_uninstall_many_confirm_each">O Android vai pedir para confirmar cada extensão instalada no sistema.</string>
+    <string name="ext_test_installed">Testar extensões instaladas</string>
+    <string name="ext_test_progress">Testando %1$d de %2$d</string>
+    <string name="ext_test_all_working">Todas as extensões instaladas responderam</string>
+    <string name="ext_test_failed">Estas extensões falharam. Remova as que não quiser:</string>
+    <string name="ext_test_failures_may_pass">Uma falha pode ser passageira, como um site fora do ar ou que pede verificação no WebView.</string>
+    <string name="ext_test_not_loaded">Não carregou</string>
+    <string name="ext_test_timeout">Não respondeu em 30 segundos</string>
+    <string name="ext_test_no_results">Não retornou nenhuma obra</string>
     <string name="pref_auto_clear_chapter_cache">Limpar o cache de capítulos ao abrir o aplicativo</string>
     <string name="clear_database_source_item_count">%1$d itens que não estão na biblioteca no banco de dados</string>
     <string name="database_clean">Nada a ser limpo</string>

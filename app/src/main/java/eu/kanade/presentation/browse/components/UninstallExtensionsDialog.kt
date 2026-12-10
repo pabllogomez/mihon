@@ -110,7 +110,7 @@ fun UninstallExtensionsDialog(
 }
 
 @Composable
-private fun CheckboxRow(
+internal fun CheckboxRow(
     checked: Boolean,
     onCheckedChange: () -> Unit,
     content: @Composable () -> Unit,
@@ -128,7 +128,7 @@ private fun CheckboxRow(
 }
 
 @Composable
-private fun ExtensionName(extension: Extension.Installed) {
+internal fun ExtensionName(extension: Extension.Installed, detail: String? = null) {
     val context = LocalContext.current
     Column {
         Text(
@@ -143,5 +143,14 @@ private fun ExtensionName(extension: Extension.Installed) {
             maxLines = 1,
             modifier = Modifier.secondaryItemAlpha(),
         )
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

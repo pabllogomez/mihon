@@ -42,6 +42,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Merge an entry into a library entry of the same series from the possible duplicates prompt, showing the chapters it lacks from the new source ([@pabllogomez](https://github.com/pabllogomez))
 - Install several extensions at once, picking their languages and content, from "Install all" on a language or the extensions menu ([@pabllogomez](https://github.com/pabllogomez))
 - Uninstall several extensions at once, ticking them in a list from the extensions menu ([@pabllogomez](https://github.com/pabllogomez))
+- Test the installed extensions from the extensions menu and uninstall the ones that fail ([@pabllogomez](https://github.com/pabllogomez))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))
