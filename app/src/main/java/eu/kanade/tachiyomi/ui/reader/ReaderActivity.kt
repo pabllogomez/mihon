@@ -126,6 +126,7 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
+import mihon.feature.secretarea.SecretArea
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
@@ -152,6 +153,8 @@ class ReaderActivity : BaseActivity() {
     @Inject private lateinit var readerPreferences: ReaderPreferences
 
     @Inject private lateinit var preferences: BasePreferences
+
+    @Inject private lateinit var secretArea: SecretArea
 
     val viewModel by viewModels<ReaderViewModel> { graph.viewModelFactory }
     val settingsViewModel by viewModels<ReaderSettingsViewModel> {
@@ -207,6 +210,14 @@ class ReaderActivity : BaseActivity() {
         windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 
         super.onCreate(savedInstanceState)
+
+        // Not tied to the started state, so a secret entry closes while the app is in the background
+        lifecycleScope.launch {
+            secretArea.locks.collect {
+                val mangaId = viewModel.manga?.id ?: return@collect
+                if (mangaId in secretArea.awaitSecretMangaIds()) finish()
+            }
+        }
 
         setComposeContent {
             val state by viewModel.state.collectAsState()

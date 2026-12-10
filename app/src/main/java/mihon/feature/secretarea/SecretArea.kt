@@ -7,9 +7,11 @@ import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -44,6 +46,14 @@ class SecretArea(
 
     private val unlocked = MutableStateFlow(false)
     val isUnlocked: StateFlow<Boolean> = unlocked.asStateFlow()
+
+    private val lockEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /**
+     * Emits each time the secret area locks, even if it was locked already, so screens showing a secret entry can
+     * close however they were reached.
+     */
+    val locks: Flow<Unit> = lockEvents.asSharedFlow()
 
     val isSetUp: Flow<Boolean> = preferences.secretAreaPin.changes().map { it.isNotEmpty() }
 
@@ -162,6 +172,7 @@ class SecretArea(
 
     fun lock() {
         unlocked.value = false
+        lockEvents.tryEmit(Unit)
     }
 
     suspend fun setPin(pin: String) {

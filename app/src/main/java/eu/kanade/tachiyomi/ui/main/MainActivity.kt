@@ -133,6 +133,8 @@ import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
 import mihon.core.navigation.rememberTwoPaneSettingsSceneStrategy
 import mihon.data.cache.ChapterCache
 import mihon.domain.database.repository.DatabaseRepository
+import mihon.feature.secretarea.SecretArea
+import mihon.feature.secretarea.shownMangaIds
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
 import mihon.icons.materialsymbols.roundedfilled.VolunteerActivism
@@ -175,6 +177,8 @@ class MainActivity : BaseActivity() {
     @Inject private lateinit var getIncognitoState: GetIncognitoState
 
     @Inject private lateinit var extensionManager: ExtensionManager
+
+    @Inject private lateinit var secretArea: SecretArea
 
     // To be checked by splash screen. If true then splash screen will be removed.
     var ready = false
@@ -276,6 +280,17 @@ class MainActivity : BaseActivity() {
 
                         // Reset Incognito Mode on relaunch
                         preferences.incognitoMode.set(false)
+                    }
+                }
+
+                LaunchedEffect(navigator) {
+                    // Runs while the app is in the background too, so a secret entry is gone before it's seen again
+                    secretArea.locks.collect {
+                        val secretMangaIds = secretArea.awaitSecretMangaIds()
+                        val showsSecretEntry = navigator.routes.any { route ->
+                            route.shownMangaIds().any { it in secretMangaIds }
+                        }
+                        if (showsSecretEntry) navigator.popToRoot()
                     }
                 }
 
