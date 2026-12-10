@@ -134,6 +134,7 @@ import mihon.core.navigation.rememberTwoPaneSettingsSceneStrategy
 import mihon.data.cache.ChapterCache
 import mihon.domain.database.repository.DatabaseRepository
 import mihon.feature.secretarea.SecretArea
+import mihon.feature.secretarea.SecureScreenForSecretEntries
 import mihon.feature.secretarea.shownMangaIds
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
@@ -293,6 +294,11 @@ class MainActivity : BaseActivity() {
                         if (showsSecretEntry) navigator.popToRoot()
                     }
                 }
+
+                SecureScreenForSecretEntries(
+                    secretArea = secretArea,
+                    mangaIds = navigator.routes.flatMap { it.shownMangaIds() },
+                )
 
                 val currentRoute = navigator.current
                 LaunchedEffect(currentRoute) {

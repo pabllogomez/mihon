@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import mihon.core.metro.AppCoroutineScope
 import tachiyomi.core.common.preference.Preference
@@ -168,6 +169,23 @@ class SecretArea(
 
     fun unlock() {
         unlocked.value = true
+    }
+
+    private val secureScreenHolds = MutableStateFlow(0)
+
+    /** Whether a screen showing a secret entry is open, so screenshots and the recent apps preview are blocked. */
+    val isShowingSecretEntry: Flow<Boolean> = secureScreenHolds.map { it > 0 }.distinctUntilChanged()
+
+    /** Blocks screenshots until the returned function is called, for a screen showing a secret entry. */
+    fun holdSecureScreen(): () -> Unit {
+        secureScreenHolds.update { it + 1 }
+        var released = false
+        return {
+            if (!released) {
+                released = true
+                secureScreenHolds.update { it - 1 }
+            }
+        }
     }
 
     fun lock() {

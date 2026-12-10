@@ -127,6 +127,7 @@ import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import mihon.feature.secretarea.SecretArea
+import mihon.feature.secretarea.SecureScreenForSecretEntries
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
@@ -221,6 +222,7 @@ class ReaderActivity : BaseActivity() {
 
         setComposeContent {
             val state by viewModel.state.collectAsState()
+            SecureScreenForSecretEntries(secretArea = secretArea, mangaIds = listOfNotNull(state.manga?.id))
             val general by settingsViewModel.general.collectAsState()
             val showPageNumber by readerPreferences.showPageNumber.collectAsState()
             val flashOnPageChange by readerPreferences.flashOnPageChange.collectAsState()

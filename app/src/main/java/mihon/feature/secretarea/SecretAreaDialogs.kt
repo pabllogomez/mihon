@@ -10,7 +10,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -216,4 +218,15 @@ fun VerifySecretPinDialog(
         },
         onDismissRequest = onDismissRequest,
     )
+}
+
+/** Blocks screenshots and the recent apps preview while [mangaIds] has a secret entry. */
+@Composable
+fun SecureScreenForSecretEntries(secretArea: SecretArea, mangaIds: List<Long>) {
+    val secretMangaIds by secretArea.allSecretMangaIds.collectAsState()
+    val showsSecretEntry = mangaIds.any { it in secretMangaIds }
+    DisposableEffect(showsSecretEntry) {
+        val release = if (showsSecretEntry) secretArea.holdSecureScreen() else null
+        onDispose { release?.invoke() }
+    }
 }

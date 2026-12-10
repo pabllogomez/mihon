@@ -101,14 +101,16 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
         val secureScreenFlow = securityPreferences.secureScreen.changes()
         val incognitoModeFlow = preferences.incognitoMode.changes()
         // The recent apps preview is taken before the secret area locks, so it would show the secret entries
-        combine(secureScreenFlow, incognitoModeFlow, secretArea.isUnlocked) {
-                secureScreen,
-                incognitoMode,
-                isSecretAreaOpen,
-            ->
+        combine(
+            secureScreenFlow,
+            incognitoModeFlow,
+            secretArea.isUnlocked,
+            secretArea.isShowingSecretEntry,
+        ) { secureScreen, incognitoMode, isSecretAreaOpen, isShowingSecretEntry ->
             secureScreen == SecurityPreferences.SecureScreenMode.ALWAYS ||
                 (secureScreen == SecurityPreferences.SecureScreenMode.INCOGNITO && incognitoMode) ||
-                isSecretAreaOpen
+                isSecretAreaOpen ||
+                isShowingSecretEntry
         }
             .onEach(activity.window::setSecureScreen)
             .launchIn(activity.lifecycleScope)
