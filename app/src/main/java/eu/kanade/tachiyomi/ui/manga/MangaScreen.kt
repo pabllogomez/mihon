@@ -241,11 +241,15 @@ fun MangaScreen(
             } else {
                 OtherSourcesDialog(
                     linkedManga = successState.linkedManga,
+                    chapterNumbers = successState.chapters
+                        .filter { it.chapter.isRecognizedNumber }
+                        .map { it.chapter.chapterNumber },
                     step = step,
                     matches = dialog.matches,
                     onDismissRequest = onDismissRequest,
                     onFindMissingChapters = viewModel::findMissingChapters,
                     onLink = viewModel::linkMissingChaptersMatch,
+                    onLinkAll = viewModel::linkAllMissingChaptersMatches,
                     onUnlink = viewModel::unlinkManga,
                     onOpenManga = { navigator.push(MangaRoute(it.id, true)) },
                 )

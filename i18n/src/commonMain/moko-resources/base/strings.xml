@@ -760,6 +760,9 @@
     <string name="linked_sources_empty">No linked sources yet. Search the other sources for the chapters this entry lacks.</string>
     <string name="action_find_missing_chapters">Find missing chapters</string>
     <string name="action_link">Link</string>
+    <string name="action_link_all">Link all</string>
+    <string name="no_chapters_missing_up_to">No chapters missing up to chapter %1$s</string>
+    <string name="no_chapters_missing_after_linking_all">After linking every source: none missing</string>
     <string name="action_unlink">Unlink</string>
     <string name="missing_chapters_progress">Searched %1$d of %2$d sources</string>
     <string name="missing_chapters_none_found">No other source has chapters this entry lacks</string>

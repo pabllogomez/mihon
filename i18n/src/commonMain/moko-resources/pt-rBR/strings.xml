@@ -655,6 +655,9 @@
     <string name="linked_sources_empty">Nenhuma fonte vinculada ainda. Busque nas outras fontes os capítulos que faltam nesta obra.</string>
     <string name="action_find_missing_chapters">Buscar capítulos faltantes</string>
     <string name="action_link">Vincular</string>
+    <string name="action_link_all">Vincular todas</string>
+    <string name="no_chapters_missing_up_to">Nenhum capítulo faltando até o capítulo %1$s</string>
+    <string name="no_chapters_missing_after_linking_all">Vinculando todas as fontes: nenhum faltando</string>
     <string name="action_unlink">Desvincular</string>
     <string name="missing_chapters_progress">Buscado em %1$d de %2$d fontes</string>
     <string name="missing_chapters_none_found">Nenhuma outra fonte tem capítulos que faltam nesta obra</string>

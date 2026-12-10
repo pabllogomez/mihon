@@ -50,4 +50,14 @@ class LinkedChaptersTest {
     fun `shortens long lists of chapter numbers`() {
         formatChapterNumbers(listOf(1.0, 3.0, 5.0, 7.0), maxGroups = 2) shouldBe "1, 3, …"
     }
+
+    @Test
+    fun `counts the whole chapter numbers missing up to the last one`() {
+        countMissingChapters(listOf(1.0, 2.5, 4.0, -1.0), lastNumber = 6.0) shouldBe 3
+    }
+
+    @Test
+    fun `counts nothing missing without a last chapter`() {
+        countMissingChapters(emptyList(), lastNumber = 0.0) shouldBe 0
+    }
 }

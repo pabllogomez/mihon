@@ -29,6 +29,7 @@ import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel.OtherSourcesStep
 import mihon.app.di.appGraph
 import mihon.domain.manga.interactor.FindMissingChapters
+import tachiyomi.domain.chapter.service.countMissingChapters
 import tachiyomi.domain.chapter.service.formatChapterNumbers
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -44,11 +45,13 @@ import tachiyomi.presentation.core.util.secondaryItemAlpha
 @Composable
 fun OtherSourcesDialog(
     linkedManga: List<Manga>,
+    chapterNumbers: List<Double>,
     step: OtherSourcesStep,
     matches: List<FindMissingChapters.Match>,
     onDismissRequest: () -> Unit,
     onFindMissingChapters: () -> Unit,
     onLink: (FindMissingChapters.Match) -> Unit,
+    onLinkAll: () -> Unit,
     onUnlink: (Manga) -> Unit,
     onOpenManga: (Manga) -> Unit,
 ) {
@@ -86,6 +89,12 @@ fun OtherSourcesDialog(
             }
 
             HorizontalDivider(modifier = horizontalPadding.padding(vertical = MaterialTheme.padding.small))
+
+            MissingChaptersSummary(
+                chapterNumbers = chapterNumbers,
+                matches = matches,
+                modifier = horizontalPadding,
+            )
 
             when (step) {
                 OtherSourcesStep.Idle, OtherSourcesStep.Done -> {
@@ -125,6 +134,15 @@ fun OtherSourcesDialog(
                 )
             }
 
+            if (step == OtherSourcesStep.Done && matches.size > 1) {
+                Button(
+                    onClick = onLinkAll,
+                    modifier = horizontalPadding.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(MR.strings.action_link_all))
+                }
+            }
+
             matches.forEach { match ->
                 SourceEntryRow(
                     manga = match.manga,
@@ -142,6 +160,44 @@ fun OtherSourcesDialog(
             }
         }
     }
+}
+
+/** How many chapters the numbering lacks, now and once every match is linked. */
+@Composable
+private fun MissingChaptersSummary(
+    chapterNumbers: List<Double>,
+    matches: List<FindMissingChapters.Match>,
+    modifier: Modifier = Modifier,
+) {
+    val matchNumbers = matches.flatMap { it.missingNumbers }
+    val lastNumber = (chapterNumbers + matchNumbers).maxOrNull() ?: return
+    if (lastNumber < 1) return
+    val lastNumberText = formatChapterNumbers(listOf(lastNumber))
+    val missingCount = countMissingChapters(chapterNumbers, lastNumber)
+    Text(
+        text = if (missingCount == 0) {
+            stringResource(MR.strings.no_chapters_missing_up_to, lastNumberText)
+        } else {
+            pluralStringResource(MR.plurals.chapters_missing_up_to, missingCount, missingCount, lastNumberText)
+        },
+        style = MaterialTheme.typography.titleSmall,
+        modifier = modifier,
+    )
+    if (matches.isEmpty() || missingCount == 0) return
+    val missingAfterLinkingCount = countMissingChapters(chapterNumbers + matchNumbers, lastNumber)
+    Text(
+        text = if (missingAfterLinkingCount == 0) {
+            stringResource(MR.strings.no_chapters_missing_after_linking_all)
+        } else {
+            pluralStringResource(
+                MR.plurals.chapters_missing_after_linking_all,
+                missingAfterLinkingCount,
+                missingAfterLinkingCount,
+            )
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = modifier,
+    )
 }
 
 @Composable

@@ -1,6 +1,7 @@
 package tachiyomi.domain.chapter.service
 
 import tachiyomi.domain.chapter.model.Chapter
+import kotlin.math.floor
 
 /**
  * The chapters each linked entry adds to [chapters]: those with a number none of [chapters] or an earlier linked
@@ -14,6 +15,15 @@ fun missingChaptersFromLinked(chapters: List<Chapter>, linkedChapters: List<List
             .distinctBy { it.chapterNumber }
             .also { added -> added.mapTo(knownNumbers) { it.chapterNumber } }
     }
+}
+
+/**
+ * How many whole chapter numbers from 1 to [lastNumber] none of [numbers] covers. As in [missingChaptersCount], a
+ * decimal chapter such as 16.5 counts as 16.
+ */
+fun countMissingChapters(numbers: Collection<Double>, lastNumber: Double): Int {
+    val wholeNumbers = numbers.filter { it >= 0 }.mapTo(HashSet()) { floor(it).toLong() }
+    return (1..floor(lastNumber).toLong()).count { it !in wholeNumbers }
 }
 
 /** Lists chapter numbers as ranges of whole numbers that follow each other, e.g. "1–3, 5, 7.5". */

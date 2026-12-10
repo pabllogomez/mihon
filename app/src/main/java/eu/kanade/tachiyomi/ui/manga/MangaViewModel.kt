@@ -513,15 +513,36 @@ class MangaViewModel(
     fun linkMissingChaptersMatch(match: FindMissingChapters.Match) {
         viewModelScope.launch {
             setLinkedManga.link(mangaId = mangaId, linkedMangaId = match.manga.id)
-            val addedNumbers = match.missingNumbers.toSet()
-            // What the linked entry adds is no longer missing for the other matches
-            updateOtherSourcesDialog { current ->
-                val remaining = current.matches
-                    .filter { it.manga.id != match.manga.id }
-                    .map { it.copy(missingNumbers = it.missingNumbers - addedNumbers) }
-                    .filter { it.missingNumbers.isNotEmpty() }
-                current.copy(matches = remaining)
+            removeLinkedFromMatches(listOf(match))
+        }
+    }
+
+    /** Links every match that still adds chapters, those with the most first so they take precedence. */
+    fun linkAllMissingChaptersMatches() {
+        val matches = (dialog.value as? Dialog.OtherSources)?.matches ?: return
+        viewModelScope.launch {
+            val coveredNumbers = HashSet<Double>()
+            val linkedMatches = mutableListOf<FindMissingChapters.Match>()
+            matches.sortedByDescending { it.missingNumbers.size }.forEach { match ->
+                if (coveredNumbers.containsAll(match.missingNumbers)) return@forEach
+                setLinkedManga.link(mangaId = mangaId, linkedMangaId = match.manga.id)
+                coveredNumbers += match.missingNumbers
+                linkedMatches += match
             }
+            removeLinkedFromMatches(linkedMatches)
+        }
+    }
+
+    // What linked entries add is no longer missing for the other matches
+    private fun removeLinkedFromMatches(linkedMatches: List<FindMissingChapters.Match>) {
+        val linkedIds = linkedMatches.mapTo(HashSet()) { it.manga.id }
+        val addedNumbers = linkedMatches.flatMapTo(HashSet()) { it.missingNumbers }
+        updateOtherSourcesDialog { current ->
+            val remaining = current.matches
+                .filter { it.manga.id !in linkedIds }
+                .map { it.copy(missingNumbers = it.missingNumbers - addedNumbers) }
+                .filter { it.missingNumbers.isNotEmpty() }
+            current.copy(matches = remaining)
         }
     }
 

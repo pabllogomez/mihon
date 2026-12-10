@@ -66,6 +66,16 @@
         <item quantity="other">+%1$d chapters: %2$s</item>
     </plurals>
 
+    <plurals name="chapters_missing_up_to">
+        <item quantity="one">%1$d chapter missing up to chapter %2$s</item>
+        <item quantity="other">%1$d chapters missing up to chapter %2$s</item>
+    </plurals>
+
+    <plurals name="chapters_missing_after_linking_all">
+        <item quantity="one">After linking every source: %1$d missing</item>
+        <item quantity="other">After linking every source: %1$d missing</item>
+    </plurals>
+
     <plurals name="manga_num_chapters">
         <item quantity="one">%1$s chapter</item>
         <item quantity="other">%1$s chapters</item>
