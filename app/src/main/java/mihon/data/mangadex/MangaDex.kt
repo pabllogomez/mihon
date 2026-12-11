@@ -31,6 +31,7 @@ class MangaDex(
         val names: List<String>,
         val englishNames: List<String>,
         val coverUrl: String?,
+        val aniListId: Long?,
     )
 
     data class VolumeCover(val volume: String?, val language: String?, val url: String, val thumbnailUrl: String)
@@ -128,6 +129,8 @@ class MangaDex(
                 .filter { (language, _) -> language == "en" }
                 .mapNotNull { (_, name) -> name.jsonPrimitive.contentOrNull },
             coverUrl = coverFileName?.let { "$COVERS_URL/$id/$it.256.jpg" },
+            aniListId = (attributes?.get("links") as? JsonObject)
+                ?.get("al")?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
         )
     }
 

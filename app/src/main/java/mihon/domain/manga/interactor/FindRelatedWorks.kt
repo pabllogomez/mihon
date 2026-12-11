@@ -4,6 +4,7 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.RelatedWork
 import eu.kanade.tachiyomi.data.track.model.RelatedWorks
+import mihon.data.mangadex.MangaDex
 import tachiyomi.domain.manga.interactor.GetLinkedManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.track.interactor.GetTracks
@@ -14,6 +15,7 @@ class FindRelatedWorks(
     private val trackerManager: TrackerManager,
     private val getTracks: GetTracks,
     private val getLinkedManga: GetLinkedManga,
+    private val mangaDex: MangaDex,
 ) {
 
     sealed interface Result {
@@ -35,10 +37,13 @@ class FindRelatedWorks(
             .flatMap { aniList.searchSeries(it) }
             .distinctBy { it.id }
             .sortedByDescending { similarity(it, titles) }
-        val series = candidates.firstOrNull()
+        val seriesId = candidates.firstOrNull()
             ?.takeIf { similarity(it, titles) >= SeriesTitleMatch.MIN_SIMILARITY }
+            ?.id
+            // AniList keeps few translated names, while MangaDex knows most and links to AniList
+            ?: runCatching { mangaDex.findSeries(titles)?.aniListId }.getOrNull()
             ?: return Result.Unsure(candidates)
-        return Result.Found(aniList.relatedWorks(series.id))
+        return Result.Found(aniList.relatedWorks(seriesId))
     }
 
     suspend fun await(series: RelatedWork): RelatedWorks {
