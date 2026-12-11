@@ -40,6 +40,7 @@ import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import mihon.icons.materialsymbols.roundedfilled.Circle
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
@@ -48,6 +49,8 @@ import tachiyomi.presentation.core.util.selectedBackground
 @Composable
 fun MangaChapterListItem(
     title: String,
+    /** Marks a chapter in another language than the entry's. */
+    language: String?,
     date: String?,
     readProgress: String?,
     scanlator: String?,
@@ -124,6 +127,15 @@ fun MangaChapterListItem(
                             modifier = Modifier
                                 .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp }),
                             tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    if (language != null) {
+                        Badge(
+                            text = language,
+                            modifier = Modifier.padding(end = 4.dp),
+                            color = MaterialTheme.colorScheme.tertiary,
+                            textColor = MaterialTheme.colorScheme.onTertiary,
+                            shape = MaterialTheme.shapes.extraSmall,
                         )
                     }
                     Text(

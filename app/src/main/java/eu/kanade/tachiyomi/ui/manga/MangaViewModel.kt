@@ -269,7 +269,11 @@ class MangaViewModel(
         val addedChapters = missingChaptersFromLinked(chapters, linked.map { (_, linkedChapters) -> linkedChapters })
         val linkedItems = linked.zip(addedChapters).flatMap { (linkedEntry, added) ->
             val linkedManga = linkedEntry.first
-            added.toChapterListItems(linkedManga, sourceName = sourceManager.getOrStub(linkedManga.source).name)
+            val linkedSource = sourceManager.getOrStub(linkedManga.source)
+            val otherLanguage = linkedSource.lang.takeIf {
+                it != source.lang && it !in LANGUAGELESS_SOURCE_LANGS && source.lang !in LANGUAGELESS_SOURCE_LANGS
+            }
+            added.toChapterListItems(linkedManga, sourceName = linkedSource.name, language = otherLanguage)
         }
         MangaAndChapters(
             manga = manga,
@@ -820,7 +824,11 @@ class MangaViewModel(
         return downloadProgress[chapterId] ?: 0
     }
 
-    private fun List<Chapter>.toChapterListItems(manga: Manga, sourceName: String? = null): List<ChapterList.Item> {
+    private fun List<Chapter>.toChapterListItems(
+        manga: Manga,
+        sourceName: String? = null,
+        language: String? = null,
+    ): List<ChapterList.Item> {
         val isLocal = manga.isLocal()
         val queuedDownloads = if (isLocal) emptyMap() else downloadManager.getQueuedDownloadsByChapterId()
         val downloadedChapterIds = if (isLocal) emptySet() else downloadManager.getDownloadedChapterIds(this, manga)
@@ -837,6 +845,7 @@ class MangaViewModel(
                 chapter = chapter,
                 downloadState = downloadState,
                 sourceName = sourceName,
+                language = language,
             )
         }
     }
@@ -1573,6 +1582,8 @@ sealed class ChapterList {
         val selected: Boolean = false,
         /** The source the chapter comes from when it isn't the entry's own, i.e. from a linked entry. */
         val sourceName: String? = null,
+        /** The language of a linked chapter that isn't in the entry's language. */
+        val language: String? = null,
     ) : ChapterList() {
         val id = chapter.id
         val isDownloaded = downloadState == Download.State.DOWNLOADED
