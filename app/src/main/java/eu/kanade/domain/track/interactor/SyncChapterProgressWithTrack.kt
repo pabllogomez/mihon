@@ -10,6 +10,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
+import tachiyomi.domain.manga.interactor.GetLinkedManga
 import tachiyomi.domain.track.interactor.UpsertTrack
 import tachiyomi.domain.track.model.Track
 import kotlin.math.max
@@ -19,6 +20,7 @@ class SyncChapterProgressWithTrack(
     private val updateChapter: UpdateChapter,
     private val upsertTrack: UpsertTrack,
     private val getChaptersByMangaId: GetChaptersByMangaId,
+    private val getLinkedManga: GetLinkedManga,
 ) {
 
     suspend fun await(
@@ -27,6 +29,7 @@ class SyncChapterProgressWithTrack(
         tracker: Tracker,
     ) {
         if (tracker !is EnhancedTracker) {
+            markReadUpTo(mangaId, remoteTrack.lastChapterRead)
             return
         }
 
@@ -51,5 +54,21 @@ class SyncChapterProgressWithTrack(
         } catch (e: Throwable) {
             logcat(LogPriority.WARN, e)
         }
+    }
+
+    /**
+     * Marks the chapters up to the one a tracker says was read last as read, those of linked entries too since they
+     * fill in the same series. The tracker keeps its own progress, which also counts reading done elsewhere.
+     */
+    private suspend fun markReadUpTo(mangaId: Long, lastChapterRead: Double) {
+        if (lastChapterRead <= 0) return
+        val mangaIds = listOf(mangaId) + getLinkedManga.await(mangaId).map { it.id }
+        val chapterUpdates = mangaIds
+            .flatMap { getChaptersByMangaId.await(it) }
+            .filter { chapter ->
+                chapter.isRecognizedNumber && chapter.chapterNumber <= lastChapterRead && !chapter.read
+            }
+            .map { ChapterUpdate(it.id) { read = true } }
+        updateChapter.awaitAll(chapterUpdates)
     }
 }
