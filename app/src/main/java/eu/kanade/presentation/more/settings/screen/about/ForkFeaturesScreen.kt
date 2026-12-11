@@ -80,4 +80,5 @@ private val features: List<Pair<StringResource, StringResource>> = listOf(
     MR.strings.fork_feature_tracking_title to MR.strings.fork_feature_tracking_how,
     MR.strings.fork_feature_secret_title to MR.strings.fork_feature_secret_how,
     MR.strings.fork_feature_extensions_title to MR.strings.fork_feature_extensions_how,
+    MR.strings.fork_feature_translation_title to MR.strings.fork_feature_translation_how,
 )

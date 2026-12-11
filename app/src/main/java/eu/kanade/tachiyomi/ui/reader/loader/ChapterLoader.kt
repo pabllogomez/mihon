@@ -13,6 +13,8 @@ import kotlinx.coroutines.withContext
 import mihon.core.archive.archiveReader
 import mihon.core.archive.epubReader
 import mihon.data.cache.ChapterCache
+import mihon.feature.translation.TranslatedPages
+import mihon.feature.translation.TranslationPreferences
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.model.Manga
@@ -29,6 +31,8 @@ class ChapterLoader(
     private val downloadManager: DownloadManager,
     private val downloadProvider: DownloadProvider,
     private val chapterCache: ChapterCache,
+    private val translatedPages: TranslatedPages,
+    private val translationPreferences: TranslationPreferences,
     private val appScope: CoroutineScope,
     private val canLoadAhead: () -> Boolean,
     private val isBeingRead: (ReaderChapter) -> Boolean,
@@ -100,6 +104,8 @@ class ChapterLoader(
                 source,
                 downloadManager,
                 downloadProvider,
+                translatedPages,
+                translationPreferences,
             )
             source is LocalSource -> source.getFormat(chapter.chapter.toSChapter()).let { format ->
                 when (format) {

@@ -1019,4 +1019,22 @@
     <string name="fork_feature_secret_how">Crie um PIN em Configurações → Segurança e privacidade. Segure o título “Biblioteca” para abrir ou fechar a área secreta; com ela aberta, marque obras ou categorias como secretas pelo menu delas. Obras secretas ficam fora da biblioteca, atualizações, histórico e notificações, e capturas de tela são bloqueadas nas telas delas.</string>
     <string name="fork_feature_extensions_title">Extensões em lote</string>
     <string name="fork_feature_extensions_how">No menu de extensões, instale várias de uma vez por idioma e conteúdo, desinstale várias de uma vez, ou teste as instaladas e remova as que falham.</string>
+    <string name="action_translate">Traduzir</string>
+    <string name="translation_engine_google">Google Tradutor</string>
+    <string name="translation_engine_ml_kit">No aparelho (ML Kit)</string>
+    <string name="translation_engine_gemini">Gemini</string>
+    <string name="translation_not_downloaded">O capítulo não está baixado</string>
+    <string name="translation_progress">Traduzindo %s</string>
+    <string name="translation_error">Não foi possível traduzir %s</string>
+    <string name="translation_queued">Traduzindo os capítulos baixados em segundo plano</string>
+    <string name="translation_show_original">Mostrando o original</string>
+    <string name="translation_show_translated">Mostrando a tradução</string>
+    <string name="pref_category_translation">Tradução</string>
+    <string name="pref_translation_engine">Tradutor</string>
+    <string name="pref_translation_target_language">Traduzir para</string>
+    <string name="pref_translation_gemini_api_key">Chave da API do Gemini</string>
+    <string name="pref_translation_gemini_api_key_summary">Crie uma chave grátis no Google AI Studio</string>
+    <string name="pref_translation_summary">Selecione capítulos baixados de uma obra e toque em Traduzir. Na leitura, o botão de tradução alterna entre a tradução e o original.</string>
+    <string name="fork_feature_translation_title">Traduzir capítulos baixados</string>
+    <string name="fork_feature_translation_how">Selecione capítulos baixados na página de uma obra e toque em “Traduzir”. O texto em inglês e espanhol é lido das páginas e trocado pela tradução. Na leitura, o botão de tradução volta a mostrar o original. Escolha o tradutor e o idioma em Configurações → Leitor → Tradução.</string>
 </resources>

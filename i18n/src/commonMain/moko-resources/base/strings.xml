@@ -1200,4 +1200,22 @@
     <string name="fork_feature_secret_how">Set a PIN in Settings → Security and privacy. Long press the Library title to open or close the secret area; while it\'s open, mark entries or categories secret from their menu. Secret entries stay out of the library, updates, history and notifications, and screenshots are blocked on their screens.</string>
     <string name="fork_feature_extensions_title">Extensions in bulk</string>
     <string name="fork_feature_extensions_how">From the extensions menu, install several extensions at once by language and content, uninstall several at once, or test the installed ones and remove those that fail.</string>
+    <string name="action_translate">Translate</string>
+    <string name="translation_engine_google">Google Translate</string>
+    <string name="translation_engine_ml_kit">On device (ML Kit)</string>
+    <string name="translation_engine_gemini">Gemini</string>
+    <string name="translation_not_downloaded">The chapter isn\'t downloaded</string>
+    <string name="translation_progress">Translating %s</string>
+    <string name="translation_error">Couldn\'t translate %s</string>
+    <string name="translation_queued">Translating downloaded chapters in the background</string>
+    <string name="translation_show_original">Showing the original</string>
+    <string name="translation_show_translated">Showing the translation</string>
+    <string name="pref_category_translation">Translation</string>
+    <string name="pref_translation_engine">Translator</string>
+    <string name="pref_translation_target_language">Translate to</string>
+    <string name="pref_translation_gemini_api_key">Gemini API key</string>
+    <string name="pref_translation_gemini_api_key_summary">Create a free key in Google AI Studio</string>
+    <string name="pref_translation_summary">Select downloaded chapters of an entry and tap Translate. While reading, the translate button switches between the translation and the original.</string>
+    <string name="fork_feature_translation_title">Translate downloaded chapters</string>
+    <string name="fork_feature_translation_how">Select downloaded chapters on an entry\'s page and tap “Translate”. English and Spanish text is read from the pages and replaced with the translation. While reading, the translate button shows the original again. Choose the translator and the language in Settings → Reader → Translation.</string>
 </resources>

@@ -273,6 +273,8 @@ dependencies {
 
     // HTML parser
     implementation(libs.jsoup)
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.mlkit.translate)
 
     // Disk
     implementation(libs.unifile)
