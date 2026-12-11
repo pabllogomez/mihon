@@ -1002,7 +1002,11 @@ class MangaViewModel(
                 )
             }.join()
 
-            if (!read || successState?.hasLoggedInTrackers == false || autoTrackState == AutoTrackState.NEVER) {
+            if (successState?.hasLoggedInTrackers == false || autoTrackState == AutoTrackState.NEVER) {
+                return@launch
+            }
+            if (!read) {
+                offerTrackerDecrease()
                 return@launch
             }
 
@@ -1029,6 +1033,23 @@ class MangaViewModel(
             if (result == SnackbarResult.ActionPerformed) {
                 trackChapter.await(context, mangaId, maxChapterNumber)
             }
+        }
+    }
+
+    /** Trackers never go back on their own, since chapters are often marked unread only to read them again. */
+    private suspend fun offerTrackerDecrease() {
+        val progress = trackChapter.readProgress(mangaId)
+        if (getTracks.await(mangaId).none { progress < it.lastChapterRead }) return
+
+        val result = snackbarHostState.showSnackbar(
+            message = context.stringResource(MR.strings.confirm_tracker_update, progress.toInt()),
+            actionLabel = context.stringResource(MR.strings.action_ok),
+            duration = SnackbarDuration.Long,
+            withDismissAction = true,
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            trackChapter.await(context, mangaId, progress, allowDecrease = true)
+            context.toast(context.stringResource(MR.strings.trackers_updated_summary, progress.toInt()))
         }
     }
 
