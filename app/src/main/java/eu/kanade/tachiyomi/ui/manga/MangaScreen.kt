@@ -178,6 +178,9 @@ fun MangaScreen(
         onRefresh = viewModel::fetchAllFromSource,
         onContinueReading = { continueReading(context, viewModel.getNextUnreadChapter()) },
         onSearch = { query, global -> performSearch(navigator, resultEventBus, query, global) },
+        onSearchSimilarClicked = {
+            navigator.push(GlobalSearchRoute(successState.manga.title, lookUpAlternativeTitles = true))
+        },
         onCoverClicked = viewModel::showCoverDialog,
         onShareClicked = { shareManga(context, viewModel.manga, viewModel.source) }.takeIf { isHttpSource },
         onDownloadActionClicked = viewModel::runDownloadAction.takeIf { !successState.source.isLocalOrStub() },

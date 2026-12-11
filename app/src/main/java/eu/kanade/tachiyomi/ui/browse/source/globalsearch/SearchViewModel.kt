@@ -141,7 +141,8 @@ abstract class SearchViewModel(
         preferences.globalSearchAlternativeTitles.toggle()
     }
 
-    fun search() {
+    /** @param alwaysLookUpTitles looks up the series' other names even when the setting is off. */
+    fun search(alwaysLookUpTitles: Boolean = false) {
         val query = state.value.searchQuery
         val sourceFilter = state.value.sourceFilter
 
@@ -161,7 +162,8 @@ abstract class SearchViewModel(
         }
 
         // A search scoped to one extension opens the single match straight away, so it isn't interrupted
-        if (!preferences.globalSearchAlternativeTitles.get() || !extensionFilter.isNullOrEmpty()) {
+        val lookUpTitles = alwaysLookUpTitles || preferences.globalSearchAlternativeTitles.get()
+        if (!lookUpTitles || !extensionFilter.isNullOrEmpty()) {
             searchSources(listOf(query), reuseResults = false)
             return
         }

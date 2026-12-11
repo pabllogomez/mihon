@@ -121,6 +121,7 @@ fun MangaInfoBox(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
+    onSearchSimilar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
@@ -159,6 +160,7 @@ fun MangaInfoBox(
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
+                    onSearchSimilar = onSearchSimilar,
                 )
             } else {
                 MangaAndSourceTitlesLarge(
@@ -169,6 +171,7 @@ fun MangaInfoBox(
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
+                    onSearchSimilar = onSearchSimilar,
                 )
             }
         }
@@ -364,6 +367,7 @@ private fun MangaAndSourceTitlesLarge(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
+    onSearchSimilar: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -390,6 +394,7 @@ private fun MangaAndSourceTitlesLarge(
             sourceName = sourceName,
             isStubSource = isStubSource,
             doSearch = doSearch,
+            onSearchSimilar = onSearchSimilar,
             textAlign = TextAlign.Center,
         )
     }
@@ -404,6 +409,7 @@ private fun MangaAndSourceTitlesSmall(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
+    onSearchSimilar: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -435,6 +441,7 @@ private fun MangaAndSourceTitlesSmall(
                 sourceName = sourceName,
                 isStubSource = isStubSource,
                 doSearch = doSearch,
+                onSearchSimilar = onSearchSimilar,
             )
         }
     }
@@ -450,25 +457,45 @@ private fun ColumnScope.MangaContentInfo(
     sourceName: String,
     isStubSource: Boolean,
     doSearch: (query: String, global: Boolean) -> Unit,
+    onSearchSimilar: () -> Unit,
     textAlign: TextAlign? = LocalTextStyle.current.textAlign,
 ) {
     val context = LocalContext.current
-    Text(
-        text = title.ifBlank { stringResource(MR.strings.unknown_title) },
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.clickableNoIndication(
-            onLongClick = {
-                if (title.isNotBlank()) {
-                    context.copyToClipboard(
-                        title,
-                        title,
-                    )
-                }
-            },
-            onClick = { if (title.isNotBlank()) doSearch(title, true) },
-        ),
-        textAlign = textAlign,
-    )
+    var showTitleMenu by remember { mutableStateOf(false) }
+    Box {
+        Text(
+            text = title.ifBlank { stringResource(MR.strings.unknown_title) },
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.clickableNoIndication(
+                onLongClick = {
+                    if (title.isNotBlank()) {
+                        context.copyToClipboard(
+                            title,
+                            title,
+                        )
+                    }
+                },
+                onClick = { if (title.isNotBlank()) showTitleMenu = true },
+            ),
+            textAlign = textAlign,
+        )
+        DropdownMenu(expanded = showTitleMenu, onDismissRequest = { showTitleMenu = false }) {
+            DropdownMenuItem(
+                text = { Text(text = stringResource(MR.strings.action_copy_title)) },
+                onClick = {
+                    showTitleMenu = false
+                    context.copyToClipboard(title, title)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(MR.strings.action_search_similar)) },
+                onClick = {
+                    showTitleMenu = false
+                    onSearchSimilar()
+                },
+            )
+        }
+    }
 
     Spacer(modifier = Modifier.height(2.dp))
 

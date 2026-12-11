@@ -19,6 +19,7 @@ import tachiyomi.domain.source.service.SourceManager
 class GlobalSearchViewModel(
     @Assisted initialQuery: String,
     @Assisted initialExtensionFilter: String?,
+    @Assisted lookUpAlternativeTitles: Boolean,
     sourcePreferences: SourcePreferences,
     sourceManager: SourceManager,
     extensionManager: ExtensionManager,
@@ -41,7 +42,11 @@ class GlobalSearchViewModel(
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     interface Factory : ManualViewModelAssistedFactory {
-        fun create(initialQuery: String, initialExtensionFilter: String?): GlobalSearchViewModel
+        fun create(
+            initialQuery: String,
+            initialExtensionFilter: String?,
+            lookUpAlternativeTitles: Boolean,
+        ): GlobalSearchViewModel
     }
 
     init {
@@ -51,7 +56,7 @@ class GlobalSearchViewModel(
                 // we're going to use custom extension filter instead
                 setSourceFilter(SourceFilter.All)
             }
-            search()
+            search(alwaysLookUpTitles = lookUpAlternativeTitles)
         }
     }
 
