@@ -12,6 +12,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.manga.interactor.GetLinkedManga
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.UpsertTrack
@@ -23,7 +24,22 @@ class TrackChapter(
     private val upsertTrack: UpsertTrack,
     private val delayedTrackingStore: DelayedTrackingStore,
     private val getLinkedManga: GetLinkedManga,
+    private val getChaptersByMangaId: GetChaptersByMangaId,
 ) {
+
+    /** Moves the trackers forward to the highest chapter read, for chapters marked read rather than read. */
+    suspend fun awaitReadProgress(context: Context, mangaId: Long) {
+        await(context, mangaId, readProgress(mangaId))
+    }
+
+    /** The highest chapter read of the entry, its linked entries included, or 0 when none is. */
+    suspend fun readProgress(mangaId: Long): Double {
+        return (listOf(mangaId) + getLinkedManga.await(mangaId).map { it.id })
+            .flatMap { getChaptersByMangaId.await(it) }
+            .filter { it.read && it.isRecognizedNumber }
+            .maxOfOrNull { it.chapterNumber }
+            ?: 0.0
+    }
 
     /**
      * Sets the progress of the entry's trackers to [chapterNumber], only forward unless [allowDecrease]. A chapter of a

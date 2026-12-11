@@ -17,6 +17,9 @@ import eu.kanade.core.preference.asState
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.chapter.interactor.SetReadStatus
+import eu.kanade.domain.track.interactor.TrackChapter
+import eu.kanade.domain.track.model.AutoTrackState
+import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.updates.UpdatesUiModel
 import eu.kanade.tachiyomi.data.download.DownloadCache
@@ -83,6 +86,8 @@ class UpdatesViewModel(
     private val libraryPreferences: LibraryPreferences,
     private val updatesPreferences: UpdatesPreferences,
     private val secretArea: SecretArea,
+    private val trackPreferences: TrackPreferences,
+    private val trackChapter: TrackChapter,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -310,12 +315,11 @@ class UpdatesViewModel(
      */
     fun markUpdatesRead(updates: List<UpdatesItem>, read: Boolean) {
         appScope.launch {
-            val _ = setReadStatus.await(
-                read = read,
-                chapters = updates
-                    .mapNotNull { getChapter.await(it.update.chapterId) }
-                    .toTypedArray(),
-            )
+            val chapters = updates.mapNotNull { getChapter.await(it.update.chapterId) }
+            val _ = setReadStatus.await(read = read, chapters = chapters.toTypedArray())
+            if (read && trackPreferences.autoUpdateTrackOnMarkRead.get() == AutoTrackState.ALWAYS) {
+                chapters.map { it.mangaId }.distinct().forEach { trackChapter.awaitReadProgress(context, it) }
+            }
         }
         toggleAllSelection(false)
     }

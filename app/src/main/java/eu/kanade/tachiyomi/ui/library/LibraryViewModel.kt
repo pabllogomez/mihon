@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.library
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastFilter
@@ -17,6 +18,9 @@ import eu.kanade.core.util.fastFilterNot
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.domain.track.interactor.TrackChapter
+import eu.kanade.domain.track.model.AutoTrackState
+import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.presentation.library.components.LibraryToolbarTitle
 import eu.kanade.presentation.manga.DownloadAction
 import eu.kanade.tachiyomi.data.cache.CoverCache
@@ -100,6 +104,9 @@ class LibraryViewModel(
     private val downloadManager: DownloadManager,
     private val downloadCache: DownloadCache,
     private val trackerManager: TrackerManager,
+    private val context: Context,
+    private val trackPreferences: TrackPreferences,
+    private val trackChapter: TrackChapter,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -552,11 +559,13 @@ class LibraryViewModel(
     fun markReadSelection(read: Boolean) {
         val selection = selectedManga
         appScope.launch {
+            val updateTrackers = read && trackPreferences.autoUpdateTrackOnMarkRead.get() == AutoTrackState.ALWAYS
             selection.forEach { manga ->
                 val _ = setReadStatus.await(
                     manga = manga,
                     read = read,
                 )
+                if (updateTrackers) trackChapter.awaitReadProgress(context, manga.id)
             }
         }
         clearSelection()
