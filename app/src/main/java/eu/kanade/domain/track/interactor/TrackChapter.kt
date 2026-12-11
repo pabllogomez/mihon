@@ -12,6 +12,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.manga.interactor.GetLinkedManga
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.UpsertTrack
 
@@ -21,16 +22,36 @@ class TrackChapter(
     private val trackerManager: TrackerManager,
     private val upsertTrack: UpsertTrack,
     private val delayedTrackingStore: DelayedTrackingStore,
+    private val getLinkedManga: GetLinkedManga,
 ) {
 
-    suspend fun await(context: Context, mangaId: Long, chapterNumber: Double, setupJobOnFailure: Boolean = true) {
+    /**
+     * Sets the progress of the entry's trackers to [chapterNumber], only forward unless [allowDecrease]. A chapter of a
+     * linked entry counts for the library entries it fills in, which hold the tracks.
+     */
+    suspend fun await(
+        context: Context,
+        mangaId: Long,
+        chapterNumber: Double,
+        setupJobOnFailure: Boolean = true,
+        allowDecrease: Boolean = false,
+    ) {
         coroutineScope {
-            val tracks = getTracks.await(mangaId)
+            val tracks = getTracks.await(mangaId).ifEmpty {
+                getLinkedManga.awaitAllLinks()
+                    .filter { (_, linkedMangaId) -> linkedMangaId == mangaId }
+                    .flatMap { (ownerId, _) -> getTracks.await(ownerId) }
+            }
             if (tracks.isEmpty()) return@coroutineScope
 
             tracks.mapNotNull { track ->
                 val service = trackerManager.get(track.trackerId)
-                if (service == null || !service.isLoggedIn || chapterNumber <= track.lastChapterRead) {
+                val changes = if (allowDecrease) {
+                    chapterNumber != track.lastChapterRead
+                } else {
+                    chapterNumber > track.lastChapterRead
+                }
+                if (service == null || !service.isLoggedIn || !changes) {
                     return@mapNotNull null
                 }
 
