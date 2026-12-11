@@ -684,6 +684,9 @@
     <string name="linked_sources_summary">Os capítulos que faltam nesta obra são mostrados a partir destas fontes.</string>
     <string name="linked_sources_empty">Nenhuma fonte vinculada ainda. Busque nas outras fontes os capítulos que faltam nesta obra.</string>
     <string name="action_find_missing_chapters">Buscar capítulos faltantes</string>
+    <string name="action_find_missing_chapters_in">Buscar em %s</string>
+    <string name="action_find_missing_chapters_all_languages">Buscar em todos os idiomas</string>
+    <string name="action_find_missing_chapters_other_languages">Buscar em outros idiomas</string>
     <string name="action_link">Vincular</string>
     <string name="action_link_all">Vincular todas</string>
     <string name="no_chapters_missing_up_to">Nenhum capítulo faltando até o capítulo %1$s</string>

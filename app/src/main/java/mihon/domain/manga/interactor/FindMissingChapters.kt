@@ -39,6 +39,23 @@ class FindMissingChapters(
         val missingNumbers: List<Double>,
     )
 
+    /** Which enabled languages to search the sources of. */
+    sealed interface Languages {
+        fun includes(language: String): Boolean
+
+        data object All : Languages {
+            override fun includes(language: String) = true
+        }
+
+        data class Only(val language: String) : Languages {
+            override fun includes(language: String) = language == this.language
+        }
+
+        data class AllBut(val language: String) : Languages {
+            override fun includes(language: String) = language != this.language
+        }
+    }
+
     sealed interface Event {
         data class Started(val sourceCount: Int) : Event
         data class SourceDone(val match: Match?) : Event
@@ -48,9 +65,15 @@ class FindMissingChapters(
      * Searches each enabled source except [excludedSourceIds] with [titles], the names of the series, and compares
      * the chapters of the closest result with [knownNumbers], the chapter numbers the entry already has.
      */
-    fun search(titles: List<String>, knownNumbers: Set<Double>, excludedSourceIds: Set<Long>): Flow<Event> {
+    fun search(
+        titles: List<String>,
+        knownNumbers: Set<Double>,
+        excludedSourceIds: Set<Long>,
+        languages: Languages,
+    ): Flow<Event> {
         return channelFlow {
-            val sources = getEnabledSources().filter { it.id !in excludedSourceIds }
+            val sources = getEnabledSources()
+                .filter { it.id !in excludedSourceIds && languages.includes(it.lang) }
             send(Event.Started(sources.size))
             val permits = Semaphore(MAX_PARALLEL_SOURCES)
             sources.forEach { source ->

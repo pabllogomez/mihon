@@ -797,6 +797,9 @@
     <string name="linked_sources_summary">Chapters this entry lacks are shown from these sources.</string>
     <string name="linked_sources_empty">No linked sources yet. Search the other sources for the chapters this entry lacks.</string>
     <string name="action_find_missing_chapters">Find missing chapters</string>
+    <string name="action_find_missing_chapters_in">Search in %s</string>
+    <string name="action_find_missing_chapters_all_languages">Search in all languages</string>
+    <string name="action_find_missing_chapters_other_languages">Search in other languages</string>
     <string name="action_link">Link</string>
     <string name="action_link_all">Link all</string>
     <string name="no_chapters_missing_up_to">No chapters missing up to chapter %1$s</string>

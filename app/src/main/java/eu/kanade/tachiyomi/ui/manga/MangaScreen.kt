@@ -287,6 +287,8 @@ fun MangaScreen(
                     chapterNumbers = successState.chapters
                         .filter { it.chapter.isRecognizedNumber }
                         .map { it.chapter.chapterNumber },
+                    mainLanguage = dialog.mainLanguage,
+                    searchedLanguages = dialog.languages,
                     step = step,
                     matches = dialog.matches,
                     onDismissRequest = onDismissRequest,

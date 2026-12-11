@@ -12,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +28,7 @@ import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel.OtherSourcesStep
+import eu.kanade.tachiyomi.util.system.LocaleHelper
 import mihon.app.di.appGraph
 import mihon.domain.manga.interactor.FindMissingChapters
 import tachiyomi.domain.chapter.service.countMissingChapters
@@ -46,10 +48,12 @@ import tachiyomi.presentation.core.util.secondaryItemAlpha
 fun OtherSourcesDialog(
     linkedManga: List<Manga>,
     chapterNumbers: List<Double>,
+    mainLanguage: String?,
+    searchedLanguages: FindMissingChapters.Languages,
     step: OtherSourcesStep,
     matches: List<FindMissingChapters.Match>,
     onDismissRequest: () -> Unit,
-    onFindMissingChapters: () -> Unit,
+    onFindMissingChapters: (FindMissingChapters.Languages) -> Unit,
     onLink: (FindMissingChapters.Match) -> Unit,
     onLinkAll: () -> Unit,
     onUnlink: (Manga) -> Unit,
@@ -98,12 +102,16 @@ fun OtherSourcesDialog(
 
             when (step) {
                 OtherSourcesStep.Idle, OtherSourcesStep.Done -> {
-                    Button(
-                        onClick = onFindMissingChapters,
+                    SearchButtons(
+                        mainLanguage = mainLanguage,
+                        searchedOnlyMainLanguage = step == OtherSourcesStep.Done &&
+                            searchedLanguages is FindMissingChapters.Languages.Only,
+                        stillMissing = remember(chapterNumbers, matches) {
+                            countMissingChaptersAfterLinking(chapterNumbers, matches) > 0
+                        },
+                        onFindMissingChapters = onFindMissingChapters,
                         modifier = horizontalPadding.fillMaxWidth(),
-                    ) {
-                        Text(text = stringResource(MR.strings.action_find_missing_chapters))
-                    }
+                    )
                 }
                 OtherSourcesStep.LookingUpTitles, is OtherSourcesStep.ChoosingSeries -> {
                     Text(
@@ -160,6 +168,62 @@ fun OtherSourcesDialog(
             }
         }
     }
+}
+
+/**
+ * Searches the entry's language first when it has one, then offers the other languages for what is still missing.
+ */
+@Composable
+private fun SearchButtons(
+    mainLanguage: String?,
+    searchedOnlyMainLanguage: Boolean,
+    stillMissing: Boolean,
+    onFindMissingChapters: (FindMissingChapters.Languages) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when {
+        mainLanguage == null -> {
+            Button(
+                onClick = { onFindMissingChapters(FindMissingChapters.Languages.All) },
+                modifier = modifier,
+            ) {
+                Text(text = stringResource(MR.strings.action_find_missing_chapters))
+            }
+        }
+        searchedOnlyMainLanguage -> {
+            if (!stillMissing) return
+            Button(
+                onClick = { onFindMissingChapters(FindMissingChapters.Languages.AllBut(mainLanguage)) },
+                modifier = modifier,
+            ) {
+                Text(text = stringResource(MR.strings.action_find_missing_chapters_other_languages))
+            }
+        }
+        else -> {
+            val languageName = remember(mainLanguage) { LocaleHelper.getLocalizedDisplayName(mainLanguage) }
+            Button(
+                onClick = { onFindMissingChapters(FindMissingChapters.Languages.Only(mainLanguage)) },
+                modifier = modifier,
+            ) {
+                Text(text = stringResource(MR.strings.action_find_missing_chapters_in, languageName))
+            }
+            OutlinedButton(
+                onClick = { onFindMissingChapters(FindMissingChapters.Languages.All) },
+                modifier = modifier,
+            ) {
+                Text(text = stringResource(MR.strings.action_find_missing_chapters_all_languages))
+            }
+        }
+    }
+}
+
+private fun countMissingChaptersAfterLinking(
+    chapterNumbers: List<Double>,
+    matches: List<FindMissingChapters.Match>,
+): Int {
+    val matchNumbers = matches.flatMap { it.missingNumbers }
+    val lastNumber = (chapterNumbers + matchNumbers).maxOrNull() ?: return 0
+    return countMissingChapters(chapterNumbers + matchNumbers, lastNumber)
 }
 
 /** How many chapters the numbering lacks, now and once every match is linked. */

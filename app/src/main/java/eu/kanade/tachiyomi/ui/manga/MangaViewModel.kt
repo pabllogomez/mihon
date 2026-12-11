@@ -508,17 +508,26 @@ class MangaViewModel(
     }
 
     fun showOtherSourcesDialog() {
-        dialog.value = Dialog.OtherSources()
+        // Multi-language, local and missing sources have no one language to start with
+        val mainLanguage = successState?.source?.lang?.takeUnless { it in LANGUAGELESS_SOURCE_LANGS }
+        dialog.value = Dialog.OtherSources(mainLanguage = mainLanguage)
     }
 
     private fun updateOtherSourcesDialog(function: (Dialog.OtherSources) -> Dialog.OtherSources) {
         dialog.update { current -> if (current is Dialog.OtherSources) function(current) else current }
     }
 
-    fun findMissingChapters() {
+    fun findMissingChapters(languages: FindMissingChapters.Languages) {
         val manga = successState?.manga ?: return
+        val knownTitles = (dialog.value as? Dialog.OtherSources)?.titles
         missingChaptersJob?.cancel()
         missingChaptersJob = viewModelScope.launch(Dispatchers.IO) {
+            updateOtherSourcesDialog { it.copy(languages = languages) }
+            // A search in more languages goes on with the series already chosen
+            if (knownTitles != null) {
+                searchSourcesForMissingChapters(knownTitles)
+                return@launch
+            }
             updateOtherSourcesDialog { it.copy(step = OtherSourcesStep.LookingUpTitles, matches = emptyList()) }
             val series = searchAlternativeTitles(manga.title)
             if (series.isEmpty()) {
@@ -545,12 +554,17 @@ class MangaViewModel(
 
     private suspend fun searchSourcesForMissingChapters(titles: List<String>) {
         val state = successState ?: return
+        val dialogState = dialog.value as? Dialog.OtherSources ?: return
         val knownNumbers = state.chapters
             .filter { it.chapter.isRecognizedNumber }
             .mapTo(HashSet()) { it.chapter.chapterNumber }
-        val excludedSourceIds = (state.linkedManga + state.manga).mapTo(HashSet()) { it.source }
-        updateOtherSourcesDialog { it.copy(step = OtherSourcesStep.Searching(searched = 0, total = 0)) }
-        findMissingChapters.search(titles, knownNumbers, excludedSourceIds).collect { event ->
+        val linkedSourceIds = (state.linkedManga + state.manga).map { it.source }
+        val matchedSourceIds = dialogState.matches.map { it.source.id }
+        val excludedSourceIds = (linkedSourceIds + matchedSourceIds).toSet()
+        updateOtherSourcesDialog {
+            it.copy(titles = titles, step = OtherSourcesStep.Searching(searched = 0, total = 0))
+        }
+        findMissingChapters.search(titles, knownNumbers, excludedSourceIds, dialogState.languages).collect { event ->
             when (event) {
                 is FindMissingChapters.Event.Started -> updateOtherSourcesDialog {
                     it.copy(step = OtherSourcesStep.Searching(searched = 0, total = event.sourceCount))
@@ -1331,8 +1345,12 @@ class MangaViewModel(
         data object FullCover : Dialog
         data class RelatedWorks(val kind: RelatedWorksKind, val step: RelatedWorksStep) : Dialog
         data class OtherSources(
+            val mainLanguage: String? = null,
             val step: OtherSourcesStep = OtherSourcesStep.Idle,
             val matches: List<FindMissingChapters.Match> = emptyList(),
+            val languages: FindMissingChapters.Languages = FindMissingChapters.Languages.All,
+            /** The names of the series searched for, once known. */
+            val titles: List<String>? = null,
         ) : Dialog
     }
 
@@ -1560,3 +1578,5 @@ sealed class ChapterList {
         val isDownloaded = downloadState == Download.State.DOWNLOADED
     }
 }
+
+private val LANGUAGELESS_SOURCE_LANGS = setOf("all", "other", "")
