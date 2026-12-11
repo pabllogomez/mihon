@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import logcat.LogPriority
+import mihon.data.mangadex.MangaDex
 import mihon.domain.track.interactor.SearchAlternativeTitles
 import okhttp3.Headers
 import okhttp3.Headers.Companion.headersOf
@@ -33,6 +34,7 @@ import java.util.concurrent.ConcurrentHashMap
 class FindChapterVolumes(
     private val network: NetworkHelper,
     private val json: Json,
+    private val mangaDex: MangaDex,
 ) {
 
     // Volumes rarely change, so a series is only looked up once while the app runs
@@ -44,14 +46,14 @@ class FindChapterVolumes(
         var failed = false
 
         val mangaDexSeries = try {
-            findMangaDexSeries(titles)
+            mangaDex.findSeries(titles)
         } catch (e: Exception) {
             logcat(LogPriority.WARN, e) { "Couldn't find ${titles.first()} on MangaDex" }
             failed = true
             null
         }
         val mangaDexVolumes = try {
-            mangaDexSeries?.let { fetchMangaDexVolumes(it.id) }.orEmpty()
+            mangaDexSeries?.let { mangaDex.chapterVolumes(it.id) }.orEmpty()
         } catch (e: Exception) {
             logcat(LogPriority.WARN, e) { "Couldn't get the volumes of ${titles.first()} from MangaDex" }
             failed = true
@@ -72,57 +74,6 @@ class FindChapterVolumes(
         val volumes = mangaDexVolumes + wikipediaVolumes
         if (!failed) cache[titles] = volumes
         return volumes
-    }
-
-    private suspend fun findMangaDexSeries(titles: List<String>): MangaDexSeries? {
-        titles.take(MAX_SEARCHED_TITLES).forEach { title ->
-            val url = "$MANGADEX_API_URL/manga".toHttpUrl().newBuilder()
-                .addQueryParameter("title", title)
-                .addQueryParameter("limit", "10")
-                .apply { MANGADEX_CONTENT_RATINGS.forEach { addQueryParameter("contentRating[]", it) } }
-                .build()
-            val closest = get(url)["data"]?.jsonArray.orEmpty()
-                .map { result -> mangaDexSeriesOf(result.jsonObject) }
-                .map { series -> series to bestScore(series.names, titles) }
-                .filter { (_, score) -> score >= SeriesTitleMatch.MIN_SIMILARITY }
-                .maxByOrNull { (_, score) -> score }
-                ?.first
-            if (closest != null) return closest
-        }
-        return null
-    }
-
-    private fun mangaDexSeriesOf(result: JsonObject): MangaDexSeries {
-        val attributes = result["attributes"]?.jsonObject
-        val titlesByLanguage = attributes?.get("title")?.jsonObject.orEmpty().entries +
-            attributes?.get("altTitles")?.jsonArray.orEmpty().flatMap { it.jsonObject.entries }
-        return MangaDexSeries(
-            id = result["id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-            names = titlesByLanguage.mapNotNull { (_, name) -> name.jsonPrimitive.contentOrNull },
-            englishNames = titlesByLanguage
-                .filter { (language, _) -> language == "en" }
-                .mapNotNull { (_, name) -> name.jsonPrimitive.contentOrNull },
-        )
-    }
-
-    private fun bestScore(names: List<String>, titles: List<String>): Double {
-        return names.maxOfOrNull { SeriesTitleMatch.score(it, titles) } ?: 0.0
-    }
-
-    private suspend fun fetchMangaDexVolumes(seriesId: String): Map<Double, Int> {
-        val url = "$MANGADEX_API_URL/manga/$seriesId/aggregate".toHttpUrl()
-        // An empty list comes as [] rather than {}, so it's read loosely
-        val volumes = get(url)["volumes"] as? JsonObject ?: return emptyMap()
-        return buildMap {
-            volumes.forEach { (volumeKey, volume) ->
-                val volumeNumber = volumeKey.toIntOrNull() ?: return@forEach
-                val chapters = volume.jsonObject["chapters"] as? JsonObject ?: return@forEach
-                chapters.keys.forEach { chapterKey ->
-                    val chapterNumber = chapterKey.toDoubleOrNull() ?: return@forEach
-                    putIfAbsent(chapterNumber, volumeNumber)
-                }
-            }
-        }
     }
 
     private suspend fun findWikipediaVolumes(titles: List<String>): Map<Double, Int> {
@@ -182,12 +133,7 @@ class FindChapterVolumes(
         }
     }
 
-    private data class MangaDexSeries(val id: String, val names: List<String>, val englishNames: List<String>)
-
     companion object {
-        private const val MANGADEX_API_URL = "https://api.mangadex.org"
-        private val MANGADEX_CONTENT_RATINGS = listOf("safe", "suggestive", "erotica", "pornographic")
-
         private const val WIKIPEDIA_API_URL = "https://en.wikipedia.org/w/api.php"
 
         // Wikimedia asks API clients to name themselves instead of passing as a browser

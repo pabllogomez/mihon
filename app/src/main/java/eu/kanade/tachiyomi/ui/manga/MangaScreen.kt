@@ -33,6 +33,7 @@ import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
+import eu.kanade.presentation.manga.components.VolumeCoverDialog
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
@@ -338,12 +339,21 @@ fun MangaScreen(
                     onEditClick = {
                         when (it) {
                             EditCoverAction.EDIT -> getContent.launchOrToast(context, "image/*")
+                            EditCoverAction.VOLUME_COVER -> vm.showVolumeCovers(context)
                             EditCoverAction.DELETE -> vm.deleteCustomCover(context)
                             EditCoverAction.ADD_TO_LIBRARY -> vm.addToLibraryWarning(context)
                         }
                     },
                     onDismissRequest = onDismissRequest,
                 )
+                val volumeCovers by vm.volumeCovers.collectAsStateWithLifecycle()
+                volumeCovers?.let { shown ->
+                    VolumeCoverDialog(
+                        covers = shown.covers,
+                        onCoverClick = { vm.setVolumeCover(context, it) },
+                        onDismissRequest = vm::dismissVolumeCovers,
+                    )
+                }
             } else {
                 LoadingScreen(Modifier.systemBarsPadding())
             }

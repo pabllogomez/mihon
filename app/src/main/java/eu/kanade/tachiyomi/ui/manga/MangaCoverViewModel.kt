@@ -21,21 +21,28 @@ import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
+import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.util.editCover
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
 import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.data.mangadex.MangaDex
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.manga.interactor.GetLinkedManga
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -50,6 +57,9 @@ class MangaCoverViewModel(
     private val coverCache: CoverCache,
     private val updateManga: UpdateManga,
     private val coverManager: LocalCoverManager,
+    private val getLinkedManga: GetLinkedManga,
+    private val mangaDex: MangaDex,
+    private val network: NetworkHelper,
     val snackbarHostState: SnackbarHostState = SnackbarHostState(),
 ) : ViewModel() {
 
@@ -64,7 +74,51 @@ class MangaCoverViewModel(
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
+    /** The volume covers to choose from, or null when they aren't shown. */
+    val volumeCovers: StateFlow<VolumeCovers?>
+        field = MutableStateFlow<VolumeCovers?>(null)
+
     fun hasCustomCover(): Boolean = coverCache.hasCustomCover(mangaId)
+
+    fun showVolumeCovers(context: Context) {
+        val manga = state.value ?: return
+        volumeCovers.value = VolumeCovers(covers = null)
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                // Linked entries are often listed under the series' name in other languages
+                val titles = (listOf(manga) + getLinkedManga.await(mangaId)).map { it.title }.distinct()
+                val series = mangaDex.findSeries(titles)
+                val covers = series?.let { mangaDex.volumeCovers(it.id) }.orEmpty()
+                volumeCovers.update { shown -> shown?.copy(covers = covers) }
+            } catch (e: Exception) {
+                volumeCovers.value = null
+                logcat(LogPriority.ERROR, e)
+                snackbarHostState.showSnackbar(
+                    context.stringResource(MR.strings.volume_covers_error),
+                    withDismissAction = true,
+                )
+            }
+        }
+    }
+
+    fun dismissVolumeCovers() {
+        volumeCovers.value = null
+    }
+
+    fun setVolumeCover(context: Context, cover: MangaDex.VolumeCover) {
+        val manga = state.value ?: return
+        volumeCovers.value = null
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                network.client.newCall(GET(cover.url)).awaitSuccess().body.byteStream().use {
+                    manga.editCover(coverManager, it, updateManga, coverCache)
+                }
+                notifyCoverUpdated(context)
+            } catch (e: Exception) {
+                notifyFailedCoverUpdate(context, e)
+            }
+        }
+    }
 
     fun saveCover(context: Context) {
         viewModelScope.launch {
@@ -161,6 +215,9 @@ class MangaCoverViewModel(
             }
         }
     }
+
+    /** @param covers null while they're still loading. */
+    data class VolumeCovers(val covers: List<MangaDex.VolumeCover>?)
 
     fun addToLibraryWarning(context: Context) {
         viewModelScope.launch {

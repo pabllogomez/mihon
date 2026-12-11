@@ -132,8 +132,7 @@ fun MangaCoverDialog(
                                             !manga.favorite && !manga.isLocal() -> {
                                                 onEditClick(EditCoverAction.ADD_TO_LIBRARY)
                                             }
-                                            isCustomCover -> expanded = true
-                                            else -> onEditClick(EditCoverAction.EDIT)
+                                            else -> expanded = true
                                         }
                                     },
                                 ) {
@@ -155,12 +154,21 @@ fun MangaCoverDialog(
                                         },
                                     )
                                     DropdownMenuItem(
-                                        text = { Text(text = stringResource(MR.strings.action_delete)) },
+                                        text = { Text(text = stringResource(MR.strings.action_volume_cover)) },
                                         onClick = {
-                                            onEditClick(EditCoverAction.DELETE)
+                                            onEditClick(EditCoverAction.VOLUME_COVER)
                                             expanded = false
                                         },
                                     )
+                                    if (isCustomCover) {
+                                        DropdownMenuItem(
+                                            text = { Text(text = stringResource(MR.strings.action_delete)) },
+                                            onClick = {
+                                                onEditClick(EditCoverAction.DELETE)
+                                                expanded = false
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }

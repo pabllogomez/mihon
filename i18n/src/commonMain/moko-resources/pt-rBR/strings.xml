@@ -158,6 +158,10 @@
     <string name="display_mode_chapter">Capítulo %1$s</string>
     <string name="action_copy_title">Copiar nome</string>
     <string name="action_search_similar">Ver obras parecidas</string>
+    <string name="action_volume_cover">Capa de volume</string>
+    <string name="chapter_volume_short">Vol. %1$s</string>
+    <string name="volume_covers_not_found">Nenhuma capa de volume desta obra foi encontrada no MangaDex</string>
+    <string name="volume_covers_error">Não foi possível carregar as capas de volume</string>
     <string name="action_organize_chapters">Organizar</string>
     <string name="action_original_chapter_order">Modo original</string>
     <string name="chapter_volume">Volume %1$d</string>

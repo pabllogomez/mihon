@@ -48,6 +48,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Add an "Organize" button above the chapter list that orders chapters by number and groups them by volume, taken from MangaDex, Wikipedia or the chapter names, and switches back to the original order ([@pabllogomez](https://github.com/pabllogomez))
 - Mark the chapters up to the one a tracker says was read last as read with every tracker, chapters from linked sources included ([@pabllogomez](https://github.com/pabllogomez))
 - Tap an entry's title to copy it or to search all its names for similar works ([@pabllogomez](https://github.com/pabllogomez))
+- Choose a volume cover from MangaDex as an entry's cover, from the cover's edit button ([@pabllogomez](https://github.com/pabllogomez))
 
 ### Changed
 - Use a new decoder for images Android can't decode itself, like AVIF, JPEG XL and HEIF, and support JPEG 2000 images ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3786](https://github.com/mihonapp/mihon/pull/3786))

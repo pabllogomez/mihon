@@ -846,6 +846,10 @@
     <string name="display_mode_chapter">Chapter %1$s</string>
     <string name="action_copy_title">Copy title</string>
     <string name="action_search_similar">See similar works</string>
+    <string name="action_volume_cover">Volume cover</string>
+    <string name="chapter_volume_short">Vol. %1$s</string>
+    <string name="volume_covers_not_found">No volume covers found for this entry on MangaDex</string>
+    <string name="volume_covers_error">Couldn't load the volume covers</string>
     <string name="action_organize_chapters">Organize</string>
     <string name="action_original_chapter_order">Original order</string>
     <string name="chapter_volume">Volume %1$d</string>
