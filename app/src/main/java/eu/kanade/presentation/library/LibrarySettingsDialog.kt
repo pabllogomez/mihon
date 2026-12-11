@@ -274,6 +274,10 @@ private fun ColumnScope.DisplayPage(
         pref = viewModel.libraryPreferences.unreadBadge,
     )
     CheckboxItem(
+        label = stringResource(MR.strings.action_display_missing_chapters_badge),
+        pref = viewModel.libraryPreferences.missingChaptersBadge,
+    )
+    CheckboxItem(
         label = stringResource(MR.strings.action_display_local_badge),
         pref = viewModel.libraryPreferences.localBadge,
     )

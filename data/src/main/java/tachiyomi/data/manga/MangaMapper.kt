@@ -82,6 +82,7 @@ object MangaMapper {
         chapterFetchedAt: Instant?,
         lastRead: Instant?,
         bookmarkCount: Double,
+        missingCount: Long,
         categories: String,
     ): LibraryManga = LibraryManga(
         manga = mapManga(
@@ -111,6 +112,7 @@ object MangaMapper {
         totalChapters = totalCount,
         readCount = readCount.toLong(),
         bookmarkCount = bookmarkCount.toLong(),
+        missingCount = missingCount,
         latestUpload = latestUpload,
         chapterFetchedAt = chapterFetchedAt,
         lastRead = lastRead,

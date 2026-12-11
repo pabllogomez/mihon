@@ -47,6 +47,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Show in global search how many chapters each source has for the searched series ([@pabllogomez](https://github.com/pabllogomez))
 - Add an "Organize" button above the chapter list that orders chapters by number and groups them by volume, taken from MangaDex, Wikipedia or the chapter names, and switches back to the original order ([@pabllogomez](https://github.com/pabllogomez))
 - Mark the chapters up to the one a tracker says was read last as read with every tracker, chapters from linked sources included ([@pabllogomez](https://github.com/pabllogomez))
+- Show on library covers how many chapters an entry is missing, counting those its linked sources fill in ([@pabllogomez](https://github.com/pabllogomez))
 - Bring in tracker progress, read on other devices, when an entry is opened and when the library updates ([@pabllogomez](https://github.com/pabllogomez))
 - Offer to move trackers back when chapters are marked unread below their progress ([@pabllogomez](https://github.com/pabllogomez))
 - Update trackers when chapters are marked read from the library or updates, and from chapters of linked sources ([@pabllogomez](https://github.com/pabllogomez))

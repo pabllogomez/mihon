@@ -9,6 +9,8 @@ data class LibraryManga(
     val totalChapters: Long,
     val readCount: Long,
     val bookmarkCount: Long,
+    /** Chapter numbers up to the highest the entry has that neither it nor its linked entries have. */
+    val missingCount: Long,
     val latestUpload: Instant?,
     val chapterFetchedAt: Instant?,
     val lastRead: Instant?,

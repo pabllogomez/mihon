@@ -23,6 +23,7 @@ SELECT
     ELSE (SELECT max(history.read_at) FROM history WHERE history.manga_id = M.id)
     END AS lastRead,
     coalesce(C.bookmarkCount, 0) + coalesce(L.bookmarkCount, 0) AS bookmarkCount,
+    coalesce(N.missingCount, 0) AS missingCount,
     coalesce(MC.categories, '0') AS categories
 FROM manga M
 LEFT JOIN (
@@ -73,6 +74,30 @@ LEFT JOIN (
     GROUP BY manga_id
 ) AS L
 ON M.id = L.manga_id
+-- The whole chapter numbers up to the highest that neither the entry nor its linked entries have, as the entry
+-- screen counts them: 16.5 counts as 16
+LEFT JOIN (
+    SELECT manga_id, max(number) - count(DISTINCT number) AS missingCount
+    FROM (
+        SELECT chapter.manga_id, CAST(chapter.remote_chapter_number AS INTEGER) AS number
+        FROM chapter
+        LEFT JOIN excluded_scanlator
+        ON chapter.manga_id = excluded_scanlator.manga_id
+        AND chapter.remote_scanlator = excluded_scanlator.scanlator
+        WHERE excluded_scanlator.scanlator IS NULL
+        AND chapter.remote_chapter_number >= 1
+        AND chapter.manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
+        UNION ALL
+        SELECT manga_link.manga_id, CAST(linked.remote_chapter_number AS INTEGER) AS number
+        FROM manga_link
+        JOIN chapter AS linked
+        ON linked.manga_id = manga_link.linked_manga_id
+        WHERE linked.remote_chapter_number >= 1
+        AND manga_link.manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
+    )
+    GROUP BY manga_id
+) AS N
+ON M.id = N.manga_id
 LEFT JOIN (
     SELECT manga_id, group_concat(category_id) AS categories
     FROM manga_category
@@ -89,5 +114,5 @@ SELECT
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized, totalCount, readCount, latestUpload,
-    chapterFetchedAt, lastRead, bookmarkCount, categories
+    chapterFetchedAt, lastRead, bookmarkCount, missingCount, categories
 FROM libraryView;

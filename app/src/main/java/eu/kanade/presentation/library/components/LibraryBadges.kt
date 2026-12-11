@@ -1,11 +1,13 @@
 package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.BrokenImage
 import mihon.icons.materialsymbols.rounded.Folder
 import tachiyomi.presentation.core.components.Badge
 
@@ -24,6 +26,22 @@ internal fun DownloadsBadge(count: Int) {
 internal fun UnreadBadge(count: Long) {
     if (count > 0) {
         Badge(text = "$count")
+    }
+}
+
+@Composable
+internal fun MissingChaptersBadge(count: Long) {
+    if (count > 0) {
+        Badge(
+            imageVector = MaterialSymbols.Rounded.BrokenImage,
+            color = MaterialTheme.colorScheme.error,
+            iconColor = MaterialTheme.colorScheme.onError,
+        )
+        Badge(
+            text = "$count",
+            color = MaterialTheme.colorScheme.error,
+            textColor = MaterialTheme.colorScheme.onError,
+        )
     }
 }
 
@@ -54,6 +72,7 @@ private fun BadgePreview() {
         Column {
             DownloadsBadge(count = 10)
             UnreadBadge(count = 10)
+            Row { MissingChaptersBadge(count = 3) }
             LanguageBadge(isLocal = true, sourceLanguage = "EN")
             LanguageBadge(isLocal = false, sourceLanguage = "EN")
         }

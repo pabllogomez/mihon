@@ -46,6 +46,7 @@ internal fun LibraryComfortableGrid(
                 coverBadgeStart = {
                     DownloadsBadge(count = libraryItem.badges.downloadCount)
                     UnreadBadge(count = libraryItem.badges.unreadCount)
+                    MissingChaptersBadge(count = libraryItem.badges.missingCount)
                 },
                 coverBadgeEnd = {
                     LanguageBadge(
