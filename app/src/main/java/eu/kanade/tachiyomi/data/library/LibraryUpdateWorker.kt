@@ -20,8 +20,11 @@ import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.track.interactor.RefreshTracks
+import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import eu.kanade.tachiyomi.util.storage.getUriCompat
@@ -35,6 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
@@ -109,6 +113,12 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     @Inject private lateinit var updateMangaFromRemote: UpdateMangaFromRemote
 
     @Inject private lateinit var notifier: LibraryUpdateNotifier
+
+    @Inject private lateinit var trackPreferences: TrackPreferences
+
+    @Inject private lateinit var trackerManager: TrackerManager
+
+    @Inject private lateinit var refreshTracks: RefreshTracks
 
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
@@ -334,6 +344,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                 .awaitAll()
         }
 
+        pullTrackerProgress()
+
         notifier.cancelProgressNotification()
 
         if (newUpdates.isNotEmpty()) {
@@ -349,6 +361,20 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                 failedUpdates.size,
                 errorFile.getUriCompat(context),
             )
+        }
+    }
+
+    /**
+     * Marks as read what was read on other devices, which the trackers hear about. It runs after the chapters are in,
+     * one entry at a time, as trackers allow few requests a minute.
+     */
+    private suspend fun pullTrackerProgress() {
+        if (!trackPreferences.pullProgressOnLibraryUpdate.get() || trackerManager.loggedInTrackers().isEmpty()) return
+        mangaToUpdate.forEach { libraryManga ->
+            currentCoroutineContext().ensureActive()
+            refreshTracks.await(libraryManga.manga.id).forEach { (tracker, e) ->
+                logcat(LogPriority.WARN, e) { "Failed to refresh tracker ${tracker?.id} of ${libraryManga.manga.id}" }
+            }
         }
     }
 

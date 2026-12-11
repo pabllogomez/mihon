@@ -989,4 +989,6 @@
     <string name="follow_language">Seguir o idioma</string>
     <string name="time_24_hours">24-horas</string>
     <string name="time_12_hours">12-horas</string>
+    <string name="pref_pull_track_progress_on_library_update">Trazer progresso ao atualizar a biblioteca</string>
+    <string name="pref_pull_track_progress_on_library_update_summary">Marca como lidos os capítulos lidos em outros aparelhos, conforme os monitoradores</string>
 </resources>

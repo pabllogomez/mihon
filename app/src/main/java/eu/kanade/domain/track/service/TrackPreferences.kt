@@ -62,4 +62,9 @@ class TrackPreferences(
         "pref_auto_update_manga_on_mark_read",
         AutoTrackState.ALWAYS,
     )
+
+    val pullProgressOnLibraryUpdate: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_pull_track_progress_on_library_update",
+        true,
+    )
 }

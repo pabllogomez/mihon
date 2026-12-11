@@ -138,6 +138,11 @@ data object SettingsTrackingScreen : SearchableSettings {
                     .associateWith { stringResource(it.titleRes) },
                 title = stringResource(MR.strings.pref_auto_update_manga_on_mark_read),
             ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = trackPreferences.pullProgressOnLibraryUpdate,
+                title = stringResource(MR.strings.pref_pull_track_progress_on_library_update),
+                subtitle = stringResource(MR.strings.pref_pull_track_progress_on_library_update_summary),
+            ),
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.services),
                 preferenceItems = listOf(
