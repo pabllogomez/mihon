@@ -387,9 +387,18 @@ class MangaViewModel(
                 isRefreshingData.value = false
             }
         }
+        viewModelScope.launch { pullTrackerProgress() }
+    }
+
+    /** Marks as read what was read on other devices, which the trackers hear about. */
+    private suspend fun pullTrackerProgress() {
+        refreshTracks.await(mangaId).forEach { (tracker, e) ->
+            logcat(LogPriority.WARN, e) { "Failed to refresh track data mangaId=$mangaId for service ${tracker?.id}" }
+        }
     }
 
     fun fetchAllFromSource(manualFetch: Boolean = true) {
+        viewModelScope.launch { pullTrackerProgress() }
         viewModelScope.launch {
             isRefreshingData.value = true
             fetchAllFromSource(
