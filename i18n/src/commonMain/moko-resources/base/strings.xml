@@ -849,6 +849,7 @@
     <string name="action_volume_cover">Volume cover</string>
     <string name="chapter_volume_short">Vol. %1$s</string>
     <string name="volume_covers_not_found">No volume covers found for this entry on MangaDex</string>
+    <string name="volume_covers_choose_series">Which of these is the entry?</string>
     <string name="volume_covers_error">Couldn't load the volume covers</string>
     <string name="action_organize_chapters">Organize</string>
     <string name="action_original_chapter_order">Original order</string>

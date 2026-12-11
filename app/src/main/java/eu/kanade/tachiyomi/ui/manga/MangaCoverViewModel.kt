@@ -74,24 +74,43 @@ class MangaCoverViewModel(
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
-    /** The volume covers to choose from, or null when they aren't shown. */
-    val volumeCovers: StateFlow<VolumeCovers?>
-        field = MutableStateFlow<VolumeCovers?>(null)
+    /** The step of choosing a volume cover, or null when it isn't shown. */
+    val volumeCoverPicker: StateFlow<VolumeCoverPicker?>
+        field = MutableStateFlow<VolumeCoverPicker?>(null)
 
     fun hasCustomCover(): Boolean = coverCache.hasCustomCover(mangaId)
 
     fun showVolumeCovers(context: Context) {
         val manga = state.value ?: return
-        volumeCovers.value = VolumeCovers(covers = null)
+        loadVolumeCoverStep(context) {
+            // Linked entries are often listed under the series' name in other languages
+            val titles = (listOf(manga) + getLinkedManga.await(mangaId)).map { it.title }.distinct()
+            val candidates = mangaDex.searchSeries(titles)
+            // Sources often name a series differently from MangaDex, so it's left to choose when unsure
+            val series = candidates.firstOrNull()?.takeIf { mangaDex.matches(it, titles) }
+            if (series != null) {
+                VolumeCoverPicker.ChoosingCover(mangaDex.volumeCovers(series.id))
+            } else {
+                VolumeCoverPicker.ChoosingSeries(candidates)
+            }
+        }
+    }
+
+    fun showVolumeCovers(context: Context, series: MangaDex.Series) {
+        loadVolumeCoverStep(context) {
+            VolumeCoverPicker.ChoosingCover(mangaDex.volumeCovers(series.id))
+        }
+    }
+
+    private fun loadVolumeCoverStep(context: Context, load: suspend () -> VolumeCoverPicker) {
+        volumeCoverPicker.value = VolumeCoverPicker.Loading
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                // Linked entries are often listed under the series' name in other languages
-                val titles = (listOf(manga) + getLinkedManga.await(mangaId)).map { it.title }.distinct()
-                val series = mangaDex.findSeries(titles)
-                val covers = series?.let { mangaDex.volumeCovers(it.id) }.orEmpty()
-                volumeCovers.update { shown -> shown?.copy(covers = covers) }
+                val step = load()
+                // Unless it was dismissed meanwhile
+                volumeCoverPicker.update { shown -> shown?.let { step } }
             } catch (e: Exception) {
-                volumeCovers.value = null
+                volumeCoverPicker.value = null
                 logcat(LogPriority.ERROR, e)
                 snackbarHostState.showSnackbar(
                     context.stringResource(MR.strings.volume_covers_error),
@@ -102,12 +121,12 @@ class MangaCoverViewModel(
     }
 
     fun dismissVolumeCovers() {
-        volumeCovers.value = null
+        volumeCoverPicker.value = null
     }
 
     fun setVolumeCover(context: Context, cover: MangaDex.VolumeCover) {
         val manga = state.value ?: return
-        volumeCovers.value = null
+        volumeCoverPicker.value = null
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 network.client.newCall(GET(cover.url)).awaitSuccess().body.byteStream().use {
@@ -216,8 +235,11 @@ class MangaCoverViewModel(
         }
     }
 
-    /** @param covers null while they're still loading. */
-    data class VolumeCovers(val covers: List<MangaDex.VolumeCover>?)
+    sealed interface VolumeCoverPicker {
+        data object Loading : VolumeCoverPicker
+        data class ChoosingSeries(val candidates: List<MangaDex.Series>) : VolumeCoverPicker
+        data class ChoosingCover(val covers: List<MangaDex.VolumeCover>) : VolumeCoverPicker
+    }
 
     fun addToLibraryWarning(context: Context) {
         viewModelScope.launch {

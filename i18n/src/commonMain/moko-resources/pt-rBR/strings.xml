@@ -161,6 +161,7 @@
     <string name="action_volume_cover">Capa de volume</string>
     <string name="chapter_volume_short">Vol. %1$s</string>
     <string name="volume_covers_not_found">Nenhuma capa de volume desta obra foi encontrada no MangaDex</string>
+    <string name="volume_covers_choose_series">Qual destas é a obra?</string>
     <string name="volume_covers_error">Não foi possível carregar as capas de volume</string>
     <string name="action_organize_chapters">Organizar</string>
     <string name="action_original_chapter_order">Modo original</string>

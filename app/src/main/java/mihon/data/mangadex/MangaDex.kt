@@ -23,27 +23,52 @@ class MangaDex(
     private val json: Json,
 ) {
 
-    data class Series(val id: String, val names: List<String>, val englishNames: List<String>)
+    data class Series(
+        val id: String,
+        val title: String,
+        val names: List<String>,
+        val englishNames: List<String>,
+        val coverUrl: String?,
+    )
 
     data class VolumeCover(val volume: String?, val language: String?, val url: String, val thumbnailUrl: String)
 
     /** The series known by one of [titles], or null when none is close enough. */
     suspend fun findSeries(titles: List<String>): Series? {
         titles.take(MAX_SEARCHED_TITLES).forEach { title ->
-            val url = "$API_URL/manga".toHttpUrl().newBuilder()
-                .addQueryParameter("title", title)
-                .addQueryParameter("limit", "10")
-                .apply { CONTENT_RATINGS.forEach { addQueryParameter("contentRating[]", it) } }
-                .build()
-            val closest = get(url)["data"]?.jsonArray.orEmpty()
-                .map { result -> seriesOf(result.jsonObject) }
-                .map { series -> series to bestScore(series.names, titles) }
-                .filter { (_, score) -> score >= SeriesTitleMatch.MIN_SIMILARITY }
-                .maxByOrNull { (_, score) -> score }
-                ?.first
+            val closest = search(title)
+                .filter { matches(it, titles) }
+                .maxByOrNull { similarity(it, titles) }
             if (closest != null) return closest
         }
         return null
+    }
+
+    /** Every series found under one of [titles], the closest first. */
+    suspend fun searchSeries(titles: List<String>): List<Series> {
+        return titles.take(MAX_SEARCHED_TITLES)
+            .flatMap { search(it) }
+            .distinctBy { it.id }
+            .sortedByDescending { similarity(it, titles) }
+    }
+
+    /** Whether [series] is close enough to one of [titles] to be taken as the same. */
+    fun matches(series: Series, titles: List<String>): Boolean {
+        return similarity(series, titles) >= SeriesTitleMatch.MIN_SIMILARITY
+    }
+
+    private fun similarity(series: Series, titles: List<String>): Double {
+        return series.names.maxOfOrNull { SeriesTitleMatch.score(it, titles) } ?: 0.0
+    }
+
+    private suspend fun search(title: String): List<Series> {
+        val url = "$API_URL/manga".toHttpUrl().newBuilder()
+            .addQueryParameter("title", title)
+            .addQueryParameter("limit", "10")
+            .addQueryParameter("includes[]", "cover_art")
+            .apply { CONTENT_RATINGS.forEach { addQueryParameter("contentRating[]", it) } }
+            .build()
+        return get(url)["data"]?.jsonArray.orEmpty().map { seriesOf(it.jsonObject) }
     }
 
     /** The volume of each chapter number, for the chapters uploaded with one. */
@@ -87,12 +112,20 @@ class MangaDex(
         val attributes = result["attributes"]?.jsonObject
         val titlesByLanguage = attributes?.get("title")?.jsonObject.orEmpty().entries +
             attributes?.get("altTitles")?.jsonArray.orEmpty().flatMap { it.jsonObject.entries }
+        val id = result["id"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val names = titlesByLanguage.mapNotNull { (_, name) -> name.jsonPrimitive.contentOrNull }
+        val coverFileName = result["relationships"]?.jsonArray.orEmpty()
+            .map { it.jsonObject }
+            .firstOrNull { it["type"]?.jsonPrimitive?.contentOrNull == "cover_art" }
+            ?.get("attributes")?.jsonObject?.get("fileName")?.jsonPrimitive?.contentOrNull
         return Series(
-            id = result["id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-            names = titlesByLanguage.mapNotNull { (_, name) -> name.jsonPrimitive.contentOrNull },
+            id = id,
+            title = names.firstOrNull().orEmpty(),
+            names = names,
             englishNames = titlesByLanguage
                 .filter { (language, _) -> language == "en" }
                 .mapNotNull { (_, name) -> name.jsonPrimitive.contentOrNull },
+            coverUrl = coverFileName?.let { "$COVERS_URL/$id/$it.256.jpg" },
         )
     }
 
@@ -106,10 +139,6 @@ class MangaDex(
             url = url,
             thumbnailUrl = "$url.256.jpg",
         )
-    }
-
-    private fun bestScore(names: List<String>, titles: List<String>): Double {
-        return names.maxOfOrNull { SeriesTitleMatch.score(it, titles) } ?: 0.0
     }
 
     private suspend fun get(url: HttpUrl): JsonObject {

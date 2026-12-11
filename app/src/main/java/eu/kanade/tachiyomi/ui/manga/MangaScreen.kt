@@ -346,10 +346,11 @@ fun MangaScreen(
                     },
                     onDismissRequest = onDismissRequest,
                 )
-                val volumeCovers by vm.volumeCovers.collectAsStateWithLifecycle()
-                volumeCovers?.let { shown ->
+                val volumeCoverPicker by vm.volumeCoverPicker.collectAsStateWithLifecycle()
+                volumeCoverPicker?.let { picker ->
                     VolumeCoverDialog(
-                        covers = shown.covers,
+                        picker = picker,
+                        onSeriesClick = { vm.showVolumeCovers(context, it) },
                         onCoverClick = { vm.setVolumeCover(context, it) },
                         onDismissRequest = vm::dismissVolumeCovers,
                     )
