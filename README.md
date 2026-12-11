@@ -4,7 +4,36 @@
     <img src="./.github/assets/logo.png" alt="Mihon logo" title="Mihon logo" width="80"/>
 </a>
 
-# Mihon [App](#)
+# Mihon-Tankobon
+
+### An unofficial fork of [Mihon](https://github.com/mihonapp/mihon)
+Mihon-Tankobon adds ways to fill in missing chapters from other sources, organize chapters by volume and keep reading progress in step across devices. It is not made or supported by the Mihon team: report problems with it [here](https://github.com/pabllogomez/mihon/issues), not to Mihon.
+
+[![Mihon-Tankobon release](https://img.shields.io/github/release/pabllogomez/mihon.svg?maxAge=3600&label=Release&labelColor=06599d&color=043b69)](https://github.com/pabllogomez/mihon/releases)
+
+It installs alongside Mihon as a separate app. To bring your library over, create a backup in Mihon and restore it in Mihon-Tankobon.
+
+## Fork features
+
+<div align="left">
+
+* Search sources with every name of a series, from MangaBaka and AniList, and see how many chapters each source has.
+* Fill in an entry's missing chapters from the same series in other sources, in its language first and then in others, with chapters in another language tagged.
+* See on library covers how many chapters an entry is missing.
+* Merge an entry into a library entry of the same series.
+* Organize chapters by volume, from MangaDex, Wikipedia or the chapter names, and pick a volume's cover.
+* Tap an entry's title to copy it or list similar works and works by the same author.
+* Keep reading progress in step across devices through trackers.
+* A secret area with its own PIN for entries and categories.
+* Install, uninstall and test extensions in bulk.
+
+Every feature and how to use it is listed in the app under More → About → What's new in Mihon-Tankobon.
+
+</div>
+
+---
+
+# Mihon
 
 ### Full-featured reader
 Discover and read manga, webtoons, comics, and more – easier than ever on your Android device.
