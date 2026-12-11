@@ -81,7 +81,7 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
 
     entry<GlobalSearchRoute> { route ->
-        GlobalSearchScreen(route.searchQuery, route.extensionFilter, route.lookUpAlternativeTitles)
+        GlobalSearchScreen(route.searchQuery, route.extensionFilter, route.searchTitles)
     }
 
     entry<UpcomingRoute> {

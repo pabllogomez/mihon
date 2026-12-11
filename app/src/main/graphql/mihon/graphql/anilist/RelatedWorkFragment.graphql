@@ -1,0 +1,17 @@
+fragment RelatedWorkFragment on Media {
+  id
+  type
+  format
+  title {
+    romaji
+    english
+    native
+  }
+  synonyms
+  coverImage {
+    large
+  }
+  startDate {
+    year
+  }
+}

@@ -18,7 +18,7 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 fun GlobalSearchScreen(
     searchQuery: String,
     extensionFilter: String?,
-    lookUpAlternativeTitles: Boolean,
+    searchTitles: List<String>,
 ) {
     val navigator = LocalNavigator.current
 
@@ -27,7 +27,7 @@ fun GlobalSearchScreen(
             create(
                 initialQuery = searchQuery,
                 initialExtensionFilter = extensionFilter,
-                lookUpAlternativeTitles = lookUpAlternativeTitles,
+                searchTitles = searchTitles,
             )
         }
     val state by viewModel.state.collectAsState()

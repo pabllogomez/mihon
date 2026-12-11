@@ -103,7 +103,7 @@ fun MangaScreen(
     onRefresh: () -> Unit,
     onContinueReading: () -> Unit,
     onSearch: (query: String, global: Boolean) -> Unit,
-    onSearchSimilarClicked: () -> Unit,
+    onRelatedWorksClicked: (RelatedWorksKind) -> Unit,
 
     // For cover dialog
     onCoverClicked: () -> Unit,
@@ -162,7 +162,7 @@ fun MangaScreen(
             onRefresh = onRefresh,
             onContinueReading = onContinueReading,
             onSearch = onSearch,
-            onSearchSimilarClicked = onSearchSimilarClicked,
+            onRelatedWorksClicked = onRelatedWorksClicked,
             onCoverClicked = onCoverClicked,
             onShareClicked = onShareClicked,
             onDownloadActionClicked = onDownloadActionClicked,
@@ -204,7 +204,7 @@ fun MangaScreen(
             onRefresh = onRefresh,
             onContinueReading = onContinueReading,
             onSearch = onSearch,
-            onSearchSimilarClicked = onSearchSimilarClicked,
+            onRelatedWorksClicked = onRelatedWorksClicked,
             onCoverClicked = onCoverClicked,
             onShareClicked = onShareClicked,
             onDownloadActionClicked = onDownloadActionClicked,
@@ -252,7 +252,7 @@ private fun MangaScreenSmallImpl(
     onRefresh: () -> Unit,
     onContinueReading: () -> Unit,
     onSearch: (query: String, global: Boolean) -> Unit,
-    onSearchSimilarClicked: () -> Unit,
+    onRelatedWorksClicked: (RelatedWorksKind) -> Unit,
 
     // For cover dialog
     onCoverClicked: () -> Unit,
@@ -401,7 +401,7 @@ private fun MangaScreenSmallImpl(
                             isStubSource = remember { state.source is StubSource },
                             onCoverClick = onCoverClicked,
                             doSearch = onSearch,
-                            onSearchSimilar = onSearchSimilarClicked,
+                            onRelatedWorks = onRelatedWorksClicked,
                         )
                     }
 
@@ -497,7 +497,7 @@ fun MangaScreenLargeImpl(
     onRefresh: () -> Unit,
     onContinueReading: () -> Unit,
     onSearch: (query: String, global: Boolean) -> Unit,
-    onSearchSimilarClicked: () -> Unit,
+    onRelatedWorksClicked: (RelatedWorksKind) -> Unit,
 
     // For cover dialog
     onCoverClicked: () -> Unit,
@@ -638,7 +638,7 @@ fun MangaScreenLargeImpl(
                             isStubSource = remember { state.source is StubSource },
                             onCoverClick = onCoverClicked,
                             doSearch = onSearch,
-                            onSearchSimilar = onSearchSimilarClicked,
+                            onRelatedWorks = onRelatedWorksClicked,
                         )
                         MangaActionRow(
                             favorite = state.manga.favorite,

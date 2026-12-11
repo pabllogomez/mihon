@@ -9,6 +9,11 @@ enum class DownloadAction {
     BOOKMARKED_CHAPTERS,
 }
 
+enum class RelatedWorksKind {
+    SIMILAR,
+    SAME_AUTHOR,
+}
+
 enum class EditCoverAction {
     EDIT,
     VOLUME_COVER,

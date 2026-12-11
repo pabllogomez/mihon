@@ -37,6 +37,7 @@ import eu.kanade.domain.track.interactor.TrackChapter
 import eu.kanade.domain.track.model.AutoTrackState
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.presentation.manga.DownloadAction
+import eu.kanade.presentation.manga.RelatedWorksKind
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.data.cache.CoverCache
@@ -45,6 +46,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.data.track.model.RelatedWork
 import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
@@ -82,6 +84,7 @@ import mihon.core.metro.AppCoroutineScope
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
 import mihon.domain.manga.interactor.FindChapterVolumes
 import mihon.domain.manga.interactor.FindMissingChapters
+import mihon.domain.manga.interactor.FindRelatedWorks
 import mihon.domain.manga.interactor.MergeIntoLibraryManga
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import mihon.domain.track.interactor.SearchAlternativeTitles
@@ -143,6 +146,7 @@ class MangaViewModel(
     private val searchAlternativeTitles: SearchAlternativeTitles,
     private val findMissingChapters: FindMissingChapters,
     private val findChapterVolumes: FindChapterVolumes,
+    private val findRelatedWorks: FindRelatedWorks,
     private val mergeIntoLibraryManga: MergeIntoLibraryManga,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getAvailableScanlators: GetAvailableScanlators,
@@ -458,6 +462,41 @@ class MangaViewModel(
     }
 
     private var missingChaptersJob: Job? = null
+
+    fun showRelatedWorks(kind: RelatedWorksKind) {
+        val manga = successState?.manga ?: return
+        loadRelatedWorks(kind) { findRelatedWorks.await(manga) }
+    }
+
+    /** Shows the works related to [series], chosen when the entry's own series wasn't certain. */
+    fun showRelatedWorks(kind: RelatedWorksKind, series: RelatedWork) {
+        loadRelatedWorks(kind) { FindRelatedWorks.Result.Found(findRelatedWorks.await(series)) }
+    }
+
+    private fun loadRelatedWorks(kind: RelatedWorksKind, load: suspend () -> FindRelatedWorks.Result) {
+        dialog.value = Dialog.RelatedWorks(kind, RelatedWorksStep.Loading)
+        viewModelScope.launch(Dispatchers.IO) {
+            val step = try {
+                when (val result = load()) {
+                    is FindRelatedWorks.Result.Found -> {
+                        val works = when (kind) {
+                            RelatedWorksKind.SIMILAR -> result.related.similar
+                            RelatedWorksKind.SAME_AUTHOR -> result.related.byAuthors
+                        }
+                        RelatedWorksStep.Works(works)
+                    }
+                    is FindRelatedWorks.Result.Unsure -> RelatedWorksStep.ChoosingSeries(result.candidates)
+                }
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
+                RelatedWorksStep.Failed
+            }
+            // Unless the dialog was closed or replaced meanwhile
+            dialog.update { current ->
+                if (current is Dialog.RelatedWorks && current.kind == kind) current.copy(step = step) else current
+            }
+        }
+    }
 
     fun showOtherSourcesDialog() {
         dialog.value = Dialog.OtherSources()
@@ -1260,6 +1299,7 @@ class MangaViewModel(
         data object RemoveFromLibrary : Dialog
         data object SettingsSheet : Dialog
         data object FullCover : Dialog
+        data class RelatedWorks(val kind: RelatedWorksKind, val step: RelatedWorksStep) : Dialog
         data class OtherSources(
             val step: OtherSourcesStep = OtherSourcesStep.Idle,
             val matches: List<FindMissingChapters.Match> = emptyList(),
@@ -1309,6 +1349,13 @@ class MangaViewModel(
         val chapters: List<ChapterList.Item>,
         val linkedManga: List<Manga>,
     )
+
+    sealed interface RelatedWorksStep {
+        data object Loading : RelatedWorksStep
+        data class ChoosingSeries(val candidates: List<RelatedWork>) : RelatedWorksStep
+        data class Works(val works: List<RelatedWork>) : RelatedWorksStep
+        data object Failed : RelatedWorksStep
+    }
 
     sealed interface OtherSourcesStep {
         data object Idle : OtherSourcesStep

@@ -71,6 +71,7 @@ import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.markdownAnnotatorConfig
 import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.manga.RelatedWorksKind
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
@@ -121,7 +122,7 @@ fun MangaInfoBox(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
-    onSearchSimilar: () -> Unit,
+    onRelatedWorks: (RelatedWorksKind) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
@@ -160,7 +161,7 @@ fun MangaInfoBox(
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
-                    onSearchSimilar = onSearchSimilar,
+                    onRelatedWorks = onRelatedWorks,
                 )
             } else {
                 MangaAndSourceTitlesLarge(
@@ -171,7 +172,7 @@ fun MangaInfoBox(
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
-                    onSearchSimilar = onSearchSimilar,
+                    onRelatedWorks = onRelatedWorks,
                 )
             }
         }
@@ -367,7 +368,7 @@ private fun MangaAndSourceTitlesLarge(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
-    onSearchSimilar: () -> Unit,
+    onRelatedWorks: (RelatedWorksKind) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -394,7 +395,7 @@ private fun MangaAndSourceTitlesLarge(
             sourceName = sourceName,
             isStubSource = isStubSource,
             doSearch = doSearch,
-            onSearchSimilar = onSearchSimilar,
+            onRelatedWorks = onRelatedWorks,
             textAlign = TextAlign.Center,
         )
     }
@@ -409,7 +410,7 @@ private fun MangaAndSourceTitlesSmall(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
-    onSearchSimilar: () -> Unit,
+    onRelatedWorks: (RelatedWorksKind) -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -441,7 +442,7 @@ private fun MangaAndSourceTitlesSmall(
                 sourceName = sourceName,
                 isStubSource = isStubSource,
                 doSearch = doSearch,
-                onSearchSimilar = onSearchSimilar,
+                onRelatedWorks = onRelatedWorks,
             )
         }
     }
@@ -457,7 +458,7 @@ private fun ColumnScope.MangaContentInfo(
     sourceName: String,
     isStubSource: Boolean,
     doSearch: (query: String, global: Boolean) -> Unit,
-    onSearchSimilar: () -> Unit,
+    onRelatedWorks: (RelatedWorksKind) -> Unit,
     textAlign: TextAlign? = LocalTextStyle.current.textAlign,
 ) {
     val context = LocalContext.current
@@ -488,10 +489,17 @@ private fun ColumnScope.MangaContentInfo(
                 },
             )
             DropdownMenuItem(
-                text = { Text(text = stringResource(MR.strings.action_search_similar)) },
+                text = { Text(text = stringResource(MR.strings.action_similar_works)) },
                 onClick = {
                     showTitleMenu = false
-                    onSearchSimilar()
+                    onRelatedWorks(RelatedWorksKind.SIMILAR)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(MR.strings.action_same_author_works)) },
+                onClick = {
+                    showTitleMenu = false
+                    onRelatedWorks(RelatedWorksKind.SAME_AUTHOR)
                 },
             )
         }

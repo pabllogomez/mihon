@@ -11,6 +11,8 @@ import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.DeletableTracker
 import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALOAuth
+import eu.kanade.tachiyomi.data.track.model.RelatedWork
+import eu.kanade.tachiyomi.data.track.model.RelatedWorks
 import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.serialization.json.Json
@@ -217,6 +219,15 @@ class Anilist(
 
     override suspend fun searchTitles(query: String): List<TitleSearchResult> {
         return api.searchTitles(query)
+    }
+
+    suspend fun searchSeries(query: String): List<RelatedWork> {
+        return api.searchSeries(query)
+    }
+
+    /** Works recommended alongside the series with [id], and the other works of its authors. */
+    suspend fun relatedWorks(id: Long): RelatedWorks {
+        return api.relatedWorks(id)
     }
 
     override suspend fun refresh(track: Track): Track {

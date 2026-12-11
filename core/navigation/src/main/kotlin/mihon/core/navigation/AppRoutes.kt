@@ -36,8 +36,8 @@ data class TrackInfoDialogRoute(
 data class GlobalSearchRoute(
     val searchQuery: String = "",
     val extensionFilter: String? = null,
-    /** Whether to look up the series' names in other languages to search with, whatever the setting says. */
-    val lookUpAlternativeTitles: Boolean = false,
+    /** The series' names to search with right away, instead of looking them up. */
+    val searchTitles: List<String> = emptyList(),
 ) : NavKey
 
 @Serializable

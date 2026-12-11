@@ -1,0 +1,13 @@
+query AniListSearchSeries(
+  $search: String!,
+) {
+  Page (perPage: 10) {
+    media(
+      search: $search,
+      type: MANGA,
+      format_not_in: [NOVEL],
+    ) {
+      ...RelatedWorkFragment
+    }
+  }
+}

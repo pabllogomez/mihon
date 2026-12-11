@@ -1,0 +1,28 @@
+query AniListRelatedWorks(
+  $id: Int!,
+) {
+  Media (id: $id) {
+    recommendations(sort: [RATING_DESC], perPage: 25) {
+      nodes {
+        mediaRecommendation {
+          ...RelatedWorkFragment
+        }
+      }
+    }
+    staff(sort: [RELEVANCE], perPage: 25) {
+      edges {
+        role
+        node {
+          staffMedia(type: MANGA, sort: [POPULARITY_DESC], perPage: 25) {
+            edges {
+              staffRole
+              node {
+                ...RelatedWorkFragment
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

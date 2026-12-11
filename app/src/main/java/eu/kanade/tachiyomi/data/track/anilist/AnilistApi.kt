@@ -7,6 +7,8 @@ import com.apollographql.apollo.api.Optional
 import com.apollographql.apollo.network.okHttpClient
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALUser
+import eu.kanade.tachiyomi.data.track.model.RelatedWork
+import eu.kanade.tachiyomi.data.track.model.RelatedWorks
 import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.network.dataOrElse
@@ -20,10 +22,15 @@ import mihon.graphql.anilist.AniListDeleteMangaMutation
 import mihon.graphql.anilist.AniListGetCurrentUserQuery
 import mihon.graphql.anilist.AniListGetLibMangaQuery
 import mihon.graphql.anilist.AniListGetMangaDetailsQuery
+import mihon.graphql.anilist.AniListRelatedWorksQuery
 import mihon.graphql.anilist.AniListSearchMangaQuery
 import mihon.graphql.anilist.AniListSearchMangaTitlesQuery
+import mihon.graphql.anilist.AniListSearchSeriesQuery
 import mihon.graphql.anilist.AniListUpdateMangaMutation
+import mihon.graphql.anilist.fragment.RelatedWorkFragment
 import mihon.graphql.anilist.type.FuzzyDateInput
+import mihon.graphql.anilist.type.MediaFormat
+import mihon.graphql.anilist.type.MediaType
 import okhttp3.OkHttpClient
 import tachiyomi.core.common.util.system.logcat
 import kotlin.time.Duration.Companion.minutes
@@ -157,6 +164,63 @@ class AnilistApi(
             }
     }
 
+    suspend fun searchSeries(search: String): List<RelatedWork> {
+        return anonymousGraphQlClient
+            .query(AniListSearchSeriesQuery(search = search))
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Series search failed",
+                default = { emptyList() },
+            ) { data ->
+                data.Page?.media.orEmpty().mapNotNull { it?.relatedWorkFragment?.toRelatedWork() }
+            }
+    }
+
+    /** Works recommended alongside the series with [id], and the other works of its authors. */
+    suspend fun relatedWorks(id: Long): RelatedWorks {
+        return anonymousGraphQlClient
+            .query(AniListRelatedWorksQuery(id = id.toInt()))
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Related works failed",
+                default = { RelatedWorks(similar = emptyList(), byAuthors = emptyList()) },
+            ) { data ->
+                val media = data.Media
+                val similar = media?.recommendations?.nodes.orEmpty()
+                    .mapNotNull { it?.mediaRecommendation?.relatedWorkFragment }
+                    .filter { it.isReadable() }
+                    .mapNotNull { it.toRelatedWork() }
+                // Staff also lists translators, editors and letterers, who have nothing to do with the story
+                val byAuthors = media?.staff?.edges.orEmpty()
+                    .filter { edge -> edge?.role?.let(authorRole::containsMatchIn) == true }
+                    .flatMap { edge -> edge?.node?.staffMedia?.edges.orEmpty() }
+                    // Authors also turn up in other works for a guest illustration or an anthology chapter
+                    .filter { work -> work?.staffRole?.let(authorRole::containsMatchIn) == true }
+                    .mapNotNull { it?.node?.relatedWorkFragment }
+                    .filter { it.isReadable() && it.id.toLong() != id }
+                    .mapNotNull { it.toRelatedWork() }
+                    .distinctBy { it.id }
+                RelatedWorks(similar = similar, byAuthors = byAuthors)
+            }
+    }
+
+    private fun RelatedWorkFragment.isReadable(): Boolean {
+        return type == MediaType.MANGA && format != MediaFormat.NOVEL
+    }
+
+    private fun RelatedWorkFragment.toRelatedWork(): RelatedWork? {
+        val mainTitles = listOfNotNull(title?.english, title?.romaji, title?.native)
+        val titles = (mainTitles + synonyms.orEmpty().filterNotNull()).distinct()
+        if (titles.isEmpty()) return null
+        return RelatedWork(
+            id = id.toLong(),
+            title = titles.first(),
+            titles = titles,
+            coverUrl = coverImage?.large,
+            year = startDate?.year,
+        )
+    }
+
     suspend fun search(search: String): List<TrackSearch> {
         return graphQlClient
             .query(
@@ -235,6 +299,8 @@ class AnilistApi(
 
     companion object {
         private const val CLIENT_ID = "16329"
+
+        private val authorRole = Regex("^(?:Story|Art|Original)")
 
         fun authUrl(): Uri = "https://anilist.co/api/v2/oauth/authorize".toUri().buildUpon()
             .appendQueryParameter("client_id", CLIENT_ID)

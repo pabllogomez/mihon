@@ -47,7 +47,7 @@ fun VolumeCoverDialog(
         onDismissRequest = onDismissRequest,
         title = {
             val title = if (picker is VolumeCoverPicker.ChoosingSeries && picker.candidates.isNotEmpty()) {
-                MR.strings.volume_covers_choose_series
+                MR.strings.which_series_is_entry
             } else {
                 MR.strings.action_volume_cover
             }

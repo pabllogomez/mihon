@@ -31,6 +31,7 @@ import eu.kanade.presentation.manga.MangaScreen
 import eu.kanade.presentation.manga.OtherSourcesDialog
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
+import eu.kanade.presentation.manga.components.RelatedWorksDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
 import eu.kanade.presentation.manga.components.VolumeCoverDialog
@@ -38,6 +39,7 @@ import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
 import eu.kanade.presentation.util.hasLegacyStoragePermission
+import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.isLocalOrStub
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -68,6 +70,7 @@ import mihon.core.navigation.MigrationConfigRoute
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.TrackInfoDialogRoute
 import mihon.core.navigation.WebViewRoute
+import mihon.domain.track.interactor.SearchAlternativeTitles
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.core.common.util.system.logcat
@@ -179,9 +182,7 @@ fun MangaScreen(
         onRefresh = viewModel::fetchAllFromSource,
         onContinueReading = { continueReading(context, viewModel.getNextUnreadChapter()) },
         onSearch = { query, global -> performSearch(navigator, resultEventBus, query, global) },
-        onSearchSimilarClicked = {
-            navigator.push(GlobalSearchRoute(successState.manga.title, lookUpAlternativeTitles = true))
-        },
+        onRelatedWorksClicked = viewModel::showRelatedWorks,
         onCoverClicked = viewModel::showCoverDialog,
         onShareClicked = { shareManga(context, viewModel.manga, viewModel.source) }.takeIf { isHttpSource },
         onDownloadActionClicked = viewModel::runDownloadAction.takeIf { !successState.source.isLocalOrStub() },
@@ -256,6 +257,22 @@ fun MangaScreen(
             )
         }
 
+        is MangaViewModel.Dialog.RelatedWorks -> {
+            RelatedWorksDialog(
+                kind = dialog.kind,
+                step = dialog.step,
+                onSeriesClick = { viewModel.showRelatedWorks(dialog.kind, it) },
+                onWorkClick = { work ->
+                    onDismissRequest()
+                    val titles = SearchAlternativeTitles.titlesToSearch(
+                        work.title,
+                        TitleSearchResult(work.title, work.coverUrl, work.year, work.titles),
+                    )
+                    navigator.push(GlobalSearchRoute(work.title, searchTitles = titles))
+                },
+                onDismissRequest = onDismissRequest,
+            )
+        }
         is MangaViewModel.Dialog.OtherSources -> {
             val step = dialog.step
             if (step is MangaViewModel.OtherSourcesStep.ChoosingSeries) {
