@@ -1176,4 +1176,28 @@
     <string name="donationCampaign.paragraph3">Regardless, Mihon will continue to be maintained by me and the volunteers, and it will stay open source.</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
     <string name="donationCampaign.dismiss">Dismiss</string>
+
+    <!-- Mihon-Tankobon features -->
+    <string name="fork_features">What\'s new in Mihon-Tankobon</string>
+    <string name="fork_features_summary">Mihon-Tankobon is an unofficial fork of Mihon. These are the features it adds and how to use them. Report problems with them on the fork\'s GitHub, not to Mihon.</string>
+    <string name="fork_feature_other_names_title">Search with every name of a series</string>
+    <string name="fork_feature_other_names_how">In global search, the app asks which series you mean and then searches every source with all its names, taken from MangaBaka and AniList. Each source shows how many chapters it has of the series.</string>
+    <string name="fork_feature_other_sources_title">Fill in missing chapters from other sources</string>
+    <string name="fork_feature_other_sources_how">On an entry\'s page, tap “Other sources”. Search in the entry\'s language or in every language; if chapters are still missing, search the other languages too. Link the sources you want, or all of them at once, and their chapters show in the entry\'s list. Chapters in another language than the entry\'s are tagged with their language.</string>
+    <string name="fork_feature_missing_badge_title">Missing chapters on library covers</string>
+    <string name="fork_feature_missing_badge_how">A red badge with a broken image shows on a cover how many chapters the entry is missing, counting those its linked sources fill in. Turn it off in the library\'s display settings, under “Missing chapters”.</string>
+    <string name="fork_feature_merge_title">Merge duplicates</string>
+    <string name="fork_feature_merge_how">When you add an entry you already have from another source, choose “Merge” in the duplicates prompt: the new source fills in the chapters the library entry lacks.</string>
+    <string name="fork_feature_organize_title">Organize chapters by volume</string>
+    <string name="fork_feature_organize_how">Tap “Organize” above the chapter list to order chapters by number and group them by volume, taken from MangaDex, Wikipedia or the chapter names. “Original order” switches back.</string>
+    <string name="fork_feature_volume_cover_title">Volume covers</string>
+    <string name="fork_feature_volume_cover_how">Tap an entry\'s cover, then the edit button and “Volume cover” to pick the cover of any volume from MangaDex.</string>
+    <string name="fork_feature_title_menu_title">Title menu</string>
+    <string name="fork_feature_title_menu_how">Tap an entry\'s title to copy it, or to list similar works or works by the same author from AniList. Tap a work to search it in every source.</string>
+    <string name="fork_feature_tracking_title">Reading progress across devices</string>
+    <string name="fork_feature_tracking_how">Log in to the same tracker on every device. Reading or marking chapters read updates the tracker, and opening an entry or updating the library marks as read what was read elsewhere. When you mark chapters unread below the tracker\'s progress, the app asks whether to move the tracker back.</string>
+    <string name="fork_feature_secret_title">Secret area</string>
+    <string name="fork_feature_secret_how">Set a PIN in Settings → Security and privacy. Long press the Library title to open or close the secret area; while it\'s open, mark entries or categories secret from their menu. Secret entries stay out of the library, updates, history and notifications, and screenshots are blocked on their screens.</string>
+    <string name="fork_feature_extensions_title">Extensions in bulk</string>
+    <string name="fork_feature_extensions_how">From the extensions menu, install several extensions at once by language and content, uninstall several at once, or test the installed ones and remove those that fail.</string>
 </resources>

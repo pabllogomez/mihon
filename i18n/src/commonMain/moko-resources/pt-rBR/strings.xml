@@ -995,4 +995,28 @@
     <string name="time_12_hours">12-horas</string>
     <string name="pref_pull_track_progress_on_library_update">Trazer progresso ao atualizar a biblioteca</string>
     <string name="pref_pull_track_progress_on_library_update_summary">Marca como lidos os capítulos lidos em outros aparelhos, conforme os monitoradores</string>
+
+    <!-- Mihon-Tankobon features -->
+    <string name="fork_features">Novidades do Mihon-Tankobon</string>
+    <string name="fork_features_summary">O Mihon-Tankobon é um fork não oficial do Mihon. Estas são as funções que ele adiciona e como usá-las. Relate problemas com elas no GitHub do fork, não ao Mihon.</string>
+    <string name="fork_feature_other_names_title">Buscar com todos os nomes de uma obra</string>
+    <string name="fork_feature_other_names_how">Na busca global, o app pergunta qual obra você quer e busca em todas as fontes com todos os nomes dela, vindos do MangaBaka e do AniList. Cada fonte mostra quantos capítulos tem da obra.</string>
+    <string name="fork_feature_other_sources_title">Completar capítulos faltantes com outras fontes</string>
+    <string name="fork_feature_other_sources_how">Na página da obra, toque em “Outras fontes”. Busque no idioma da obra ou em todos os idiomas; se ainda faltarem capítulos, busque também nos outros idiomas. Vincule as fontes que quiser, ou todas de uma vez, e os capítulos delas aparecem na lista da obra. Capítulos em outro idioma que não o da obra recebem a sigla do idioma.</string>
+    <string name="fork_feature_missing_badge_title">Capítulos faltando na capa</string>
+    <string name="fork_feature_missing_badge_how">Um selo vermelho com uma imagem quebrada mostra na capa quantos capítulos faltam na obra, contando os que as fontes vinculadas preenchem. Desligue nas opções de exibição da biblioteca, em “Capítulos faltando”.</string>
+    <string name="fork_feature_merge_title">Mesclar obras repetidas</string>
+    <string name="fork_feature_merge_how">Ao adicionar uma obra que você já tem de outra fonte, escolha “Mesclar” no aviso de duplicadas: a nova fonte completa os capítulos que faltam na obra da biblioteca.</string>
+    <string name="fork_feature_organize_title">Organizar capítulos por volume</string>
+    <string name="fork_feature_organize_how">Toque em “Organizar” acima da lista de capítulos para ordená-los pelo número e agrupá-los por volume, com dados do MangaDex, da Wikipédia ou dos nomes dos capítulos. “Modo original” volta como era.</string>
+    <string name="fork_feature_volume_cover_title">Capas dos volumes</string>
+    <string name="fork_feature_volume_cover_how">Toque na capa da obra, depois no botão de editar e em “Capa de volume” para escolher a capa de qualquer volume no MangaDex.</string>
+    <string name="fork_feature_title_menu_title">Menu do nome da obra</string>
+    <string name="fork_feature_title_menu_how">Toque no nome da obra para copiá-lo ou para ver obras parecidas e obras do mesmo autor, do AniList. Toque numa obra para buscá-la em todas as fontes.</string>
+    <string name="fork_feature_tracking_title">Progresso de leitura entre aparelhos</string>
+    <string name="fork_feature_tracking_how">Entre no mesmo monitorador em todos os aparelhos. Ler ou marcar capítulos como lidos atualiza o monitorador, e abrir a obra ou atualizar a biblioteca marca como lido o que foi lido em outro aparelho. Se você desmarcar capítulos abaixo do progresso do monitorador, o app pergunta se deve voltá-lo.</string>
+    <string name="fork_feature_secret_title">Área secreta</string>
+    <string name="fork_feature_secret_how">Crie um PIN em Configurações → Segurança e privacidade. Segure o título “Biblioteca” para abrir ou fechar a área secreta; com ela aberta, marque obras ou categorias como secretas pelo menu delas. Obras secretas ficam fora da biblioteca, atualizações, histórico e notificações, e capturas de tela são bloqueadas nas telas delas.</string>
+    <string name="fork_feature_extensions_title">Extensões em lote</string>
+    <string name="fork_feature_extensions_how">No menu de extensões, instale várias de uma vez por idioma e conteúdo, desinstale várias de uma vez, ou teste as instaladas e remova as que falham.</string>
 </resources>

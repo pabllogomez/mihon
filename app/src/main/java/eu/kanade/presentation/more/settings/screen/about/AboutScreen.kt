@@ -40,6 +40,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import mihon.app.di.appGraph
+import mihon.core.navigation.ForkFeaturesRoute
 import mihon.core.navigation.LocalBackButtonVisibility
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.NewUpdateRoute
@@ -156,6 +157,13 @@ fun AboutScreen() {
                         onPreferenceClick = { uriHandler.openUri(RELEASE_URL) },
                     )
                 }
+            }
+
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.fork_features),
+                    onPreferenceClick = { navigator.push(ForkFeaturesRoute) },
+                )
             }
 
             item {
