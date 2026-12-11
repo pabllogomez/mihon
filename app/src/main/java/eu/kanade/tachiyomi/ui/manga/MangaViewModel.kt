@@ -89,7 +89,6 @@ import mihon.domain.manga.interactor.MergeIntoLibraryManga
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import mihon.domain.track.interactor.SearchAlternativeTitles
 import mihon.feature.secretarea.SecretArea
-import mihon.feature.translation.ChapterTranslator
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -168,7 +167,6 @@ class MangaViewModel(
     private val sourceManager: SourceManager,
     private val refreshTracks: RefreshTracks,
     private val coverCache: CoverCache,
-    private val chapterTranslator: ChapterTranslator,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -1368,17 +1366,6 @@ class MangaViewModel(
     fun dismissDialog() {
         missingChaptersJob?.cancel()
         dialog.value = null
-    }
-
-    /** Queues the translation of [chapters], which must be downloaded. */
-    fun translateChapters(chapters: List<Chapter>) {
-        val state = successState ?: return
-        toggleAllSelection(false)
-        chapters.groupBy { it.mangaId }.forEach { (chapterMangaId, mangaChapters) ->
-            val chapterManga = state.getManga(chapterMangaId) ?: return@forEach
-            chapterTranslator.enqueue(chapterManga, mangaChapters)
-        }
-        context.toast(MR.strings.translation_queued)
     }
 
     fun showDeleteChapterDialog(chapters: List<Chapter>) {

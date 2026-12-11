@@ -128,7 +128,6 @@ import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import mihon.feature.secretarea.SecretArea
 import mihon.feature.secretarea.SecureScreenForSecretEntries
-import mihon.feature.translation.TranslationPreferences
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
@@ -153,8 +152,6 @@ class ReaderActivity : BaseActivity() {
     }
 
     @Inject private lateinit var readerPreferences: ReaderPreferences
-
-    @Inject private lateinit var translationPreferences: TranslationPreferences
 
     @Inject private lateinit var preferences: BasePreferences
 
@@ -440,10 +437,6 @@ class ReaderActivity : BaseActivity() {
                     ReaderViewModel.Event.ReloadViewerChapters -> {
                         viewModel.state.value.viewerChapters?.let(::setChapters)
                     }
-                    ReaderViewModel.Event.ReloadViewer -> {
-                        updateViewer()
-                        viewModel.state.value.viewerChapters?.let(::setChapters)
-                    }
                     ReaderViewModel.Event.PageChanged -> {
                         displayRefreshHost.flash()
                     }
@@ -702,11 +695,6 @@ class ReaderActivity : BaseActivity() {
         val cropBorderWebtoon by readerPreferences.cropBordersWebtoon.collectAsState()
         val isPagerType = ReadingMode.isPagerType(viewModel.getMangaReadingMode())
         val cropEnabled = if (isPagerType) cropBorderPaged else cropBorderWebtoon
-        val translationShown by translationPreferences.showTranslation.collectAsState()
-        val currentChapter = state.currentChapter
-        val hasTranslation = remember(currentChapter) {
-            currentChapter != null && viewModel.hasTranslation(currentChapter)
-        }
 
         val verticalNavigatorModes by readerPreferences.verticalNavigator.collectAsState()
         val verticalNavigator = verticalNavigatorModes.contains(readingMode)
@@ -775,14 +763,6 @@ class ReaderActivity : BaseActivity() {
                 menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
             },
             onClickSettings = viewModel::openSettingsDialog,
-            translationShown = translationShown,
-            onClickTranslation = {
-                val shown = viewModel.toggleTranslation()
-                menuToggleToast?.cancel()
-                menuToggleToast = toast(
-                    if (shown) MR.strings.translation_show_translated else MR.strings.translation_show_original,
-                )
-            }.takeIf { hasTranslation },
         )
     }
 

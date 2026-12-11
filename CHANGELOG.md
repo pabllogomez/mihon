@@ -11,8 +11,6 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
-### Added
-- Translate the text of downloaded chapters from English or Spanish with Google Translate, on the device or with Gemini, and switch back to the original while reading ([@pabllogomez](https://github.com/pabllogomez))
 
 ## [v0.22.0] - 2026-12-11
 ### Added

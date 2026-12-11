@@ -10,8 +10,6 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import mihon.core.archive.archiveReader
-import mihon.feature.translation.TranslatedPages
-import mihon.feature.translation.TranslationPreferences
 import tachiyomi.domain.manga.model.Manga
 
 /**
@@ -24,8 +22,6 @@ internal class DownloadPageLoader(
     private val source: Source,
     private val downloadManager: DownloadManager,
     private val downloadProvider: DownloadProvider,
-    private val translatedPages: TranslatedPages,
-    private val translationPreferences: TranslationPreferences,
 ) : PageLoader() {
 
     private var archivePageLoader: ArchivePageLoader? = null
@@ -41,26 +37,12 @@ internal class DownloadPageLoader(
             manga.title,
             source,
         )
-        val pages = if (chapterPath?.isFile == true) {
+        return if (chapterPath?.isFile == true) {
             getPagesFromArchive(chapterPath)
         } else {
             getPagesFromDirectory()
         }
-        return pages.onEach(::useTranslationWhenShown)
     }
-
-    // Decided on each open, so toggling the translation only needs the pages to be shown again
-    private fun useTranslationWhenShown(page: ReaderPage) {
-        val openOriginal = page.stream ?: return
-        page.stream = {
-            val translated = translatedPages.page(dbChapterId, page.index)
-                ?.takeIf { translationPreferences.showTranslation.get() }
-            translated?.inputStream() ?: openOriginal()
-        }
-    }
-
-    private val dbChapterId: Long
-        get() = chapter.chapter.id!!
 
     override fun recycle() {
         super.recycle()

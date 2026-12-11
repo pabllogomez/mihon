@@ -76,8 +76,6 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
-import mihon.feature.translation.TranslatedPages
-import mihon.feature.translation.TranslationPreferences
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
@@ -129,8 +127,6 @@ class ReaderViewModel(
     private val coverCache: CoverCache,
     private val chapterCache: ChapterCache,
     private val downloadCache: DownloadCache,
-    private val translatedPages: TranslatedPages,
-    private val translationPreferences: TranslationPreferences,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -364,8 +360,6 @@ class ReaderViewModel(
                     downloadManager,
                     downloadProvider,
                     chapterCache,
-                    translatedPages,
-                    translationPreferences,
                     appScope,
                     ::canLoadAhead,
                     { it === activeChapter },
@@ -898,20 +892,6 @@ class ReaderViewModel(
         }
     }
 
-    fun hasTranslation(chapter: ReaderChapter): Boolean {
-        return translatedPages.has(chapter.chapter.id!!)
-    }
-
-    /** Switches between translated and original pages and returns whether the translation is now shown. */
-    fun toggleTranslation(): Boolean {
-        val shown = translationPreferences.showTranslation.toggle()
-        // The rebuilt viewer opens the chapter where the reader is now
-        val currentPageIndex = (state.value.currentPage - 1).coerceAtLeast(0)
-        state.value.currentChapter?.requestedPage = currentPageIndex
-        viewModelScope.launch { eventChannel.send(Event.ReloadViewer) }
-        return shown
-    }
-
     fun toggleCropBorders(): Boolean {
         val isPagerType = ReadingMode.isPagerType(getMangaReadingMode())
         return if (isPagerType) {
@@ -1140,7 +1120,6 @@ class ReaderViewModel(
 
     sealed interface Event {
         data object ReloadViewerChapters : Event
-        data object ReloadViewer : Event
         data object PageChanged : Event
         data class SetOrientation(val orientation: Int) : Event
         data class SetCoverResult(val result: SetAsCoverResult) : Event

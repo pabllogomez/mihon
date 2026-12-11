@@ -44,9 +44,6 @@ import mihon.data.cache.ChapterCache
 import mihon.domain.extension.interactor.GetExtensionStoreCountAsFlow
 import mihon.domain.extension.repository.ExtensionStoreRepository
 import mihon.feature.secretarea.SecretArea
-import mihon.feature.translation.ChapterTranslator
-import mihon.feature.translation.TranslatedPages
-import mihon.feature.translation.TranslationPreferences
 import nl.adaptivity.xmlutil.serialization.XML
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.category.interactor.GetCategories
@@ -120,9 +117,6 @@ interface AppGraph : ViewModelGraph {
     val getCategories: GetCategories
 
     val secretArea: SecretArea
-    val translationPreferences: TranslationPreferences
-    val translatedPages: TranslatedPages
-    val chapterTranslator: ChapterTranslator
     val resetViewerFlags: ResetViewerFlags
     val resetCategoryFlags: ResetCategoryFlags
     val addTracks: AddTracks

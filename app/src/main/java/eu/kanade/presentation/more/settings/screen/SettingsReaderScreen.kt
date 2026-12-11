@@ -10,12 +10,9 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
-import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.hasDisplayCutout
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
-import mihon.feature.translation.TranslationEngine
-import mihon.feature.translation.TranslationPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -77,36 +74,6 @@ data object SettingsReaderScreen : SearchableSettings {
             getWebtoonGroup(readerPreferences = readerPref),
             getNavigationGroup(readerPreferences = readerPref),
             getActionsGroup(readerPreferences = readerPref),
-            getTranslationGroup(translationPreferences = remember { context.appGraph.translationPreferences }),
-        )
-    }
-
-    @Composable
-    private fun getTranslationGroup(translationPreferences: TranslationPreferences): Preference.PreferenceGroup {
-        val engine by translationPreferences.engine.collectAsState()
-        return Preference.PreferenceGroup(
-            title = stringResource(MR.strings.pref_category_translation),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.pref_translation_summary)),
-                Preference.PreferenceItem.ListPreference(
-                    preference = translationPreferences.engine,
-                    entries = TranslationEngine.entries
-                        .associateWith { stringResource(it.titleRes) },
-                    title = stringResource(MR.strings.pref_translation_engine),
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = translationPreferences.targetLanguage,
-                    entries = TRANSLATION_TARGET_LANGUAGES
-                        .associateWith { LocaleHelper.getLocalizedDisplayName(it) },
-                    title = stringResource(MR.strings.pref_translation_target_language),
-                ),
-                Preference.PreferenceItem.EditTextPreference(
-                    preference = translationPreferences.geminiApiKey,
-                    title = stringResource(MR.strings.pref_translation_gemini_api_key),
-                    subtitle = stringResource(MR.strings.pref_translation_gemini_api_key_summary),
-                    visible = engine == TranslationEngine.GEMINI,
-                ),
-            ),
         )
     }
 
@@ -483,6 +450,4 @@ data object SettingsReaderScreen : SearchableSettings {
             ),
         )
     }
-
-    private val TRANSLATION_TARGET_LANGUAGES = listOf("pt-BR", "en", "es")
 }
