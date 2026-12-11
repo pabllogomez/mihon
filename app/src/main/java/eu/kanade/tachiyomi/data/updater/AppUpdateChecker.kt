@@ -36,13 +36,8 @@ class AppUpdateChecker(
     }
 }
 
-val GITHUB_REPO: String by lazy {
-    if (isNightlyBuildType) {
-        "mihonapp/mihon-preview"
-    } else {
-        "mihonapp/mihon"
-    }
-}
+// This fork publishes no preview builds, so every build looks for updates among its releases
+const val GITHUB_REPO = "pabllogomez/mihon"
 
 val RELEASE_TAG: String by lazy {
     if (isNightlyBuildType) {
