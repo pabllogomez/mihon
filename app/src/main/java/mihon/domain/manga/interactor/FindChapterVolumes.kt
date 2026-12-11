@@ -139,7 +139,7 @@ class FindChapterVolumes(
         // Wikimedia asks API clients to name themselves instead of passing as a browser
         private val WIKIPEDIA_HEADERS = headersOf(
             "User-Agent",
-            "Mihon/${BuildConfig.VERSION_NAME} (https://github.com/mihonapp/mihon)",
+            "Mihon-Tankobon/${BuildConfig.VERSION_NAME} (https://github.com/pabllogomez/mihon)",
         )
 
         private const val MAX_SEARCHED_TITLES = 3

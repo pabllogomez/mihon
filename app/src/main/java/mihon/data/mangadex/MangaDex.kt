@@ -159,7 +159,7 @@ class MangaDex(
 
     companion object {
         // MangaDex sends clients passing as a browser, as the app does by default, to a bot challenge page
-        val USER_AGENT = "Mihon/${BuildConfig.VERSION_NAME} (https://github.com/mihonapp/mihon)"
+        val USER_AGENT = "Mihon-Tankobon/${BuildConfig.VERSION_NAME} (https://github.com/pabllogomez/mihon)"
         private val HEADERS = headersOf("User-Agent", USER_AGENT)
 
         private const val API_URL = "https://api.mangadex.org"
