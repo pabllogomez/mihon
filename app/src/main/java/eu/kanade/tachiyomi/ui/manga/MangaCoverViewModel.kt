@@ -21,9 +21,6 @@ import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
-import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.util.editCover
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
 import eu.kanade.tachiyomi.util.system.startActivityOrToast
@@ -59,7 +56,6 @@ class MangaCoverViewModel(
     private val coverManager: LocalCoverManager,
     private val getLinkedManga: GetLinkedManga,
     private val mangaDex: MangaDex,
-    private val network: NetworkHelper,
     val snackbarHostState: SnackbarHostState = SnackbarHostState(),
 ) : ViewModel() {
 
@@ -129,7 +125,7 @@ class MangaCoverViewModel(
         volumeCoverPicker.value = null
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                network.client.newCall(GET(cover.url)).awaitSuccess().body.byteStream().use {
+                mangaDex.downloadCover(cover).inputStream().use {
                     manga.editCover(coverManager, it, updateManga, coverCache)
                 }
                 notifyCoverUpdated(context)

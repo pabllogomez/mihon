@@ -20,11 +20,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.network.NetworkHeaders
+import coil3.network.httpHeaders
+import coil3.request.ImageRequest
 import eu.kanade.tachiyomi.ui.manga.MangaCoverViewModel.VolumeCoverPicker
 import mihon.data.mangadex.MangaDex
 import tachiyomi.i18n.MR
@@ -94,7 +99,7 @@ private fun SeriesList(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MangaCover.Book(data = series.coverUrl, modifier = Modifier.width(48.dp))
+                MangaCover.Book(data = mangaDexImage(series.coverUrl), modifier = Modifier.width(48.dp))
                 Text(
                     text = series.title,
                     style = MaterialTheme.typography.bodyMedium,
@@ -103,6 +108,17 @@ private fun SeriesList(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun mangaDexImage(url: String?): ImageRequest {
+    val context = LocalContext.current
+    return remember(url) {
+        ImageRequest.Builder(context)
+            .data(url)
+            .httpHeaders(NetworkHeaders.Builder().set("User-Agent", MangaDex.USER_AGENT).build())
+            .build()
     }
 }
 
@@ -120,7 +136,7 @@ private fun CoverGrid(
         items(covers, key = { it.url }) { cover ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 MangaCover.Book(
-                    data = cover.thumbnailUrl,
+                    data = mangaDexImage(cover.thumbnailUrl),
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { onCoverClick(cover) },
                 )

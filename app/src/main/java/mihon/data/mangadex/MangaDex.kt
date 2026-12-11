@@ -1,6 +1,7 @@
 package mihon.data.mangadex
 
 import dev.zacsweers.metro.Inject
+import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.awaitSuccess
@@ -13,6 +14,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mihon.domain.manga.interactor.SeriesTitleMatch
+import okhttp3.Headers.Companion.headersOf
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
@@ -141,13 +143,22 @@ class MangaDex(
         )
     }
 
+    /** The full image of [cover]. */
+    suspend fun downloadCover(cover: VolumeCover): ByteArray {
+        return network.client.newCall(GET(cover.url, HEADERS)).awaitSuccess().use { it.body.bytes() }
+    }
+
     private suspend fun get(url: HttpUrl): JsonObject {
         return with(json) {
-            network.client.newCall(GET(url)).awaitSuccess().parseAs<JsonObject>()
+            network.client.newCall(GET(url, HEADERS)).awaitSuccess().parseAs<JsonObject>()
         }
     }
 
     companion object {
+        // MangaDex sends clients passing as a browser, as the app does by default, to a bot challenge page
+        val USER_AGENT = "Mihon/${BuildConfig.VERSION_NAME} (https://github.com/mihonapp/mihon)"
+        private val HEADERS = headersOf("User-Agent", USER_AGENT)
+
         private const val API_URL = "https://api.mangadex.org"
         private const val COVERS_URL = "https://uploads.mangadex.org/covers"
         private val CONTENT_RATINGS = listOf("safe", "suggestive", "erotica", "pornographic")
