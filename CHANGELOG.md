@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+## [v0.22.1] - 2026-12-12
 ### Improved
 - Global search puts the source with the most chapters first once every source is searched, counting a chapter offered by several groups once ([@pabllogomez](https://github.com/pabllogomez))
 

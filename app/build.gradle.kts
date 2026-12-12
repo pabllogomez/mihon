@@ -37,8 +37,8 @@ android {
     defaultConfig {
         applicationId = "io.github.pabllogomez.tankobon"
 
-        versionCode = 40
-        versionName = "0.22.0"
+        versionCode = 41
+        versionName = "0.22.1"
 
         buildConfigField("boolean", "TELEMETRY_INCLUDED", "${Config.includeTelemetry}")
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
