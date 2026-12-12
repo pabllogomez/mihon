@@ -99,12 +99,14 @@ internal fun GlobalSearchContent(
     rankedByChapterCount: Boolean = false,
 ) {
     val listState = rememberLazyListState()
-    // The list keeps showing the source it was on when others move above it, so the source with most chapters would
-    // be out of sight
     // Saved so coming back to the results doesn't scroll them again
     var wasRanked by rememberSaveable { mutableStateOf(rankedByChapterCount) }
     LaunchedEffect(rankedByChapterCount) {
-        if (rankedByChapterCount && !wasRanked) listState.animateScrollToItem(0)
+        if (rankedByChapterCount && !wasRanked) {
+            // A list keeps the item it shows on top when others move above it, which would hide the source with the
+            // most chapters, now the first
+            listState.scrollToItem(0)
+        }
         wasRanked = rankedByChapterCount
     }
     val mostChapters = if (rankedByChapterCount) {

@@ -69,13 +69,17 @@ abstract class SearchViewModel(
 
     protected var extensionFilter: String? = null
 
+    // Read by the comparator, which runs inside state updates where state.value is the previous state
+    @Volatile
+    private var rankByChapterCount = false
+
     open val sortComparator = { map: Map<Source, SearchItemResult> ->
         compareBy<Source>(
             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
             { source ->
                 val chapterCount = (map[source] as? SearchItemResult.Success)?.chapterCount
                 // Most chapters first, then sources whose chapters couldn't be counted
-                if (state.value.rankedByChapterCount) -(chapterCount ?: -1) else 0
+                if (rankByChapterCount) -(chapterCount ?: -1) else 0
             },
             { "${it.id}" !in pinnedSources },
             { "${it.name.lowercase()} (${it.lang})" },
@@ -205,6 +209,7 @@ abstract class SearchViewModel(
 
     private fun searchSources(titles: List<String>, reuseResults: Boolean) {
         lastSearchTitles = titles
+        rankByChapterCount = false
         state.update { it.copy(searchTitles = titles, rankedByChapterCount = false) }
 
         searchJob?.cancel()
@@ -271,8 +276,9 @@ abstract class SearchViewModel(
                 .awaitAll()
 
             // Only once every source is done, so results don't jump around while they come in
-            state.update { it.copy(rankedByChapterCount = true) }
-            state.update { it.copy(items = it.items.sorted()) }
+            rankByChapterCount = true
+            // Together, so the screen never sees the new order without the flag that scrolls to it
+            state.update { it.copy(items = it.items.sorted(), rankedByChapterCount = true) }
         }
     }
 
