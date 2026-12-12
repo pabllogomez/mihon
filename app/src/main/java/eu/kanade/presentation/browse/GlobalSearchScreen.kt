@@ -2,8 +2,14 @@ package eu.kanade.presentation.browse
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.browse.components.ChooseSeriesDialog
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
@@ -62,6 +68,7 @@ fun GlobalSearchScreen(
         GlobalSearchContent(
             items = state.filteredItems,
             contentPadding = paddingValues,
+            rankedByChapterCount = state.rankedByChapterCount,
             getManga = getManga,
             onClickSource = onClickSource,
             onClickItem = onClickItem,
@@ -88,8 +95,19 @@ internal fun GlobalSearchContent(
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
     fromSourceId: Long? = null,
+    rankedByChapterCount: Boolean = false,
 ) {
+    val listState = rememberLazyListState()
+    // The list keeps showing the source it was on when others move above it, so the source with most chapters would
+    // be out of sight
+    // Saved so coming back to the results doesn't scroll them again
+    var wasRanked by rememberSaveable { mutableStateOf(rankedByChapterCount) }
+    LaunchedEffect(rankedByChapterCount) {
+        if (rankedByChapterCount && !wasRanked) listState.animateScrollToItem(0)
+        wasRanked = rankedByChapterCount
+    }
     LazyColumn(
+        state = listState,
         contentPadding = contentPadding,
     ) {
         items.forEach { (source, result) ->

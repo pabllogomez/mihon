@@ -10,6 +10,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.SChapter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -28,6 +29,7 @@ import mihon.domain.manga.model.toDomainManga
 import mihon.domain.track.interactor.SearchAlternativeTitles
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.chapter.service.ChapterRecognition
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
@@ -70,6 +72,11 @@ abstract class SearchViewModel(
     open val sortComparator = { map: Map<Source, SearchItemResult> ->
         compareBy<Source>(
             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
+            { source ->
+                val chapterCount = (map[source] as? SearchItemResult.Success)?.chapterCount
+                // Most chapters first, then sources whose chapters couldn't be counted
+                if (state.value.rankedByChapterCount) -(chapterCount ?: -1) else 0
+            },
             { "${it.id}" !in pinnedSources },
             { "${it.name.lowercase()} (${it.lang})" },
         )
@@ -198,7 +205,7 @@ abstract class SearchViewModel(
 
     private fun searchSources(titles: List<String>, reuseResults: Boolean) {
         lastSearchTitles = titles
-        state.update { it.copy(searchTitles = titles) }
+        state.update { it.copy(searchTitles = titles, rankedByChapterCount = false) }
 
         searchJob?.cancel()
         searchJob = viewModelScope.launch(Dispatchers.IO) {
@@ -262,6 +269,10 @@ abstract class SearchViewModel(
                 }
             }
                 .awaitAll()
+
+            // Only once every source is done, so results don't jump around while they come in
+            state.update { it.copy(rankedByChapterCount = true) }
+            state.update { it.copy(items = it.items.sorted()) }
         }
     }
 
@@ -270,12 +281,28 @@ abstract class SearchViewModel(
             withContext(coroutineDispatcher) {
                 source.getMangaUpdate(manga.toSManga(), emptyList(), fetchDetails = false, fetchChapters = true)
                     .chapters
-                    .size
+                    .distinctChapterCount(manga.title)
             }
         } catch (e: Exception) {
             logcat(LogPriority.WARN, e) { "Couldn't count the chapters of ${manga.title} in ${source.name}" }
             null
         }
+    }
+
+    /** Counts chapters with the same number, such as the same chapter from several groups, once. */
+    private fun List<SChapter>.distinctChapterCount(mangaTitle: String): Int {
+        val (numbered, unnumbered) = map { chapter ->
+            val number = ChapterRecognition.parseChapterNumber(
+                mangaTitle,
+                chapter.name,
+                chapter.chapter_number.toDouble(),
+            )
+            number to chapter.name
+        }
+            .partition { (number, _) -> number >= 0 }
+        val distinctNumbers = numbered.distinctBy { (number, _) -> number }.size
+        val distinctUnnumbered = unnumbered.distinctBy { (_, name) -> name }.size
+        return distinctNumbers + distinctUnnumbered
     }
 
     private fun updateItems(items: Map<Source, SearchItemResult>) {
@@ -325,6 +352,8 @@ abstract class SearchViewModel(
         val isLookingUpTitles: Boolean = false,
         /** Every title sources are searched with; more than one when alternative titles are used. */
         val searchTitles: List<String> = emptyList(),
+        /** Whether results are ordered by how many chapters they have, which happens once every source is done. */
+        val rankedByChapterCount: Boolean = false,
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
         val total: Int = items.size
