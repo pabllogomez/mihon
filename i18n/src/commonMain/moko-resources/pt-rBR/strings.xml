@@ -1019,4 +1019,5 @@
     <string name="fork_feature_secret_how">Crie um PIN em Configurações → Segurança e privacidade. Segure o título “Biblioteca” para abrir ou fechar a área secreta; com ela aberta, marque obras ou categorias como secretas pelo menu delas. Obras secretas ficam fora da biblioteca, atualizações, histórico e notificações, e capturas de tela são bloqueadas nas telas delas.</string>
     <string name="fork_feature_extensions_title">Extensões em lote</string>
     <string name="fork_feature_extensions_how">No menu de extensões, instale várias de uma vez por idioma e conteúdo, desinstale várias de uma vez, ou teste as instaladas e remova as que falham.</string>
+    <string name="global_search_most_chapters">Mais capítulos</string>
 </resources>

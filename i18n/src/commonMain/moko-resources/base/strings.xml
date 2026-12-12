@@ -1200,4 +1200,5 @@
     <string name="fork_feature_secret_how">Set a PIN in Settings → Security and privacy. Long press the Library title to open or close the secret area; while it\'s open, mark entries or categories secret from their menu. Secret entries stay out of the library, updates, history and notifications, and screenshots are blocked on their screens.</string>
     <string name="fork_feature_extensions_title">Extensions in bulk</string>
     <string name="fork_feature_extensions_how">From the extensions menu, install several extensions at once by language and content, uninstall several at once, or test the installed ones and remove those that fail.</string>
+    <string name="global_search_most_chapters">Most chapters</string>
 </resources>

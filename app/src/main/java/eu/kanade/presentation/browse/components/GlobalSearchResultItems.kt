@@ -1,5 +1,6 @@
 package eu.kanade.presentation.browse.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
 import mihon.icons.materialsymbols.roundedfilled.Error
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -33,9 +35,15 @@ fun GlobalSearchResultItem(
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    highlight: String? = null,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier = modifier) {
+    val highlightModifier = if (highlight != null) {
+        Modifier.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
+    } else {
+        Modifier
+    }
+    Column(modifier = modifier.then(highlightModifier)) {
         Row(
             modifier = Modifier
                 .padding(
@@ -48,10 +56,23 @@ fun GlobalSearchResultItem(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    if (highlight != null) {
+                        Badge(
+                            text = highlight,
+                            color = MaterialTheme.colorScheme.primary,
+                            textColor = MaterialTheme.colorScheme.onPrimary,
+                            shape = MaterialTheme.shapes.extraSmall,
+                        )
+                    }
+                }
                 Text(text = subtitle)
             }
             IconButton(onClick = onClick) {

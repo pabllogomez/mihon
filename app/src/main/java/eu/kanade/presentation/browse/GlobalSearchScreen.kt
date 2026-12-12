@@ -27,6 +27,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
+import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun GlobalSearchScreen(
@@ -106,6 +107,12 @@ internal fun GlobalSearchContent(
         if (rankedByChapterCount && !wasRanked) listState.animateScrollToItem(0)
         wasRanked = rankedByChapterCount
     }
+    val mostChapters = if (rankedByChapterCount) {
+        items.values.maxOfOrNull { (it as? SearchItemResult.Success)?.chapterCount ?: 0 }?.takeIf { it > 0 }
+    } else {
+        null
+    }
+    val mostChaptersLabel = stringResource(MR.strings.global_search_most_chapters)
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
@@ -124,6 +131,9 @@ internal fun GlobalSearchContent(
                     ).joinToString(" • "),
                     onClick = { onClickSource(source) },
                     modifier = Modifier.animateItem(),
+                    highlight = mostChaptersLabel.takeIf {
+                        mostChapters != null && (result as? SearchItemResult.Success)?.chapterCount == mostChapters
+                    },
                 ) {
                     when (result) {
                         SearchItemResult.Loading -> {
