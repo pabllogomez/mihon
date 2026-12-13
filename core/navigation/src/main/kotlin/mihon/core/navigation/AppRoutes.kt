@@ -44,6 +44,9 @@ data class GlobalSearchRoute(
 data object UpcomingRoute : NavKey
 
 @Serializable
+data object TrackerImportRoute : NavKey
+
+@Serializable
 data class BrowseSourceRoute(
     val sourceId: Long,
     val listingQuery: String?,

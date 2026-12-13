@@ -72,6 +72,7 @@ fun ForkFeaturesScreen() {
 private val features: List<Pair<StringResource, StringResource>> = listOf(
     MR.strings.fork_feature_other_names_title to MR.strings.fork_feature_other_names_how,
     MR.strings.fork_feature_genre_search_title to MR.strings.fork_feature_genre_search_how,
+    MR.strings.fork_feature_tracker_import_title to MR.strings.fork_feature_tracker_import_how,
     MR.strings.fork_feature_other_sources_title to MR.strings.fork_feature_other_sources_how,
     MR.strings.fork_feature_missing_badge_title to MR.strings.fork_feature_missing_badge_how,
     MR.strings.fork_feature_merge_title to MR.strings.fork_feature_merge_how,

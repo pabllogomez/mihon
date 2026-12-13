@@ -31,6 +31,7 @@ import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Keep
+import mihon.icons.materialsymbols.rounded.Sync
 import mihon.icons.materialsymbols.rounded.TravelExplore
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
@@ -57,6 +58,7 @@ fun GlobalSearchToolbar(
     scrollBehavior: TopAppBarScrollBehavior,
     genres: List<String> = emptyList(),
     onClickGenres: (() -> Unit)? = null,
+    onClickTrackerImport: (() -> Unit)? = null,
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         Box {
@@ -185,6 +187,24 @@ fun GlobalSearchToolbar(
                     },
                     label = {
                         Text(text = stringResource(MR.strings.genre_search_chip))
+                    },
+                )
+            }
+
+            if (onClickTrackerImport != null) {
+                FilterChip(
+                    selected = false,
+                    onClick = onClickTrackerImport,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Sync,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(FilterChipDefaults.IconSize),
+                        )
+                    },
+                    label = {
+                        Text(text = stringResource(MR.strings.tracker_import_chip))
                     },
                 )
             }
