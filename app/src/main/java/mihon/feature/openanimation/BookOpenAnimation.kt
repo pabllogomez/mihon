@@ -35,7 +35,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Opens [manga] like a book over the reader: its cover grows to fill the screen, then its left edge lifts, bottom
+ * Opens [manga] like a book over the reader: its cover grows as large as fits the screen, then its left edge lifts, bottom
  * corner first, and the page bends over to the right around the spine on the right edge, uncovering the chapter.
  * The animation is skipped when the cover can't be loaded in time.
  */
@@ -87,8 +87,15 @@ private class CurlingPage(private val cover: Bitmap) {
 
     // Mirrored so the mesh can start at the spine: cells are drawn in order, and the turned part, nearer the free
     // edge, must be drawn over the flat part it lies on
-    private var mirroredCover: Bitmap? = null
-    private var mirroredFor = 0f
+    private val mirroredCover = Bitmap.createBitmap(
+        cover,
+        0,
+        0,
+        cover.width,
+        cover.height,
+        Matrix().apply { setScale(-1f, 1f) },
+        true,
+    )
     private val paper = createBitmap(2, 2).apply { eraseColor(android.graphics.Color.WHITE) }
 
     private val vertices = FloatArray((MESH_COLUMNS + 1) * (MESH_ROWS + 1) * 2)
@@ -97,17 +104,22 @@ private class CurlingPage(private val cover: Bitmap) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     fun draw(canvas: Canvas, width: Float, height: Float, grow: Float, turn: Float) {
-        val texture = mirroredCover(width / height)
+        // The whole cover, as large as fits the screen without stretching it
+        val fit = min(width / cover.width, height / cover.height)
+        val pageWidth = cover.width * fit
+        val pageHeight = cover.height * fit
+        val pageLeft = (width - pageWidth) / 2f
+        val pageTop = (height - pageHeight) / 2f
 
         // The chapter shows through as the page leaves
         canvas.drawColor(android.graphics.Color.argb((255 * (1f - turn)).roundToInt(), 0, 0, 0))
 
-        val radius = CURL_RADIUS * width
+        val radius = CURL_RADIUS * pageWidth
         val directionX = cos(CURL_TILT)
         val directionY = -sin(CURL_TILT)
         // The curl line rolls from the bottom left corner until the whole page is past the top right one
-        val start = -height * sin(CURL_TILT)
-        val end = width * cos(CURL_TILT) + radius * CURL_END_MARGIN
+        val start = -pageHeight * sin(CURL_TILT)
+        val end = pageWidth * cos(CURL_TILT) + radius * CURL_END_MARGIN
         val curlLine = start + (end - start) * turn
         val cameraDistance = CAMERA_DISTANCE * maxOf(width, height)
         val scale = START_SCALE + (1f - START_SCALE) * grow
@@ -115,8 +127,9 @@ private class CurlingPage(private val cover: Bitmap) {
         for (row in 0..MESH_ROWS) {
             for (column in 0..MESH_COLUMNS) {
                 val index = row * (MESH_COLUMNS + 1) + column
-                val flatX = width * (MESH_COLUMNS - column) / MESH_COLUMNS
-                val flatY = height * row / MESH_ROWS
+                // Measured from the page's top left corner
+                val flatX = pageWidth * (MESH_COLUMNS - column) / MESH_COLUMNS
+                val flatY = pageHeight * row / MESH_ROWS
                 val along = flatX * directionX + flatY * directionY
                 val peeled = curlLine - along
 
@@ -140,8 +153,8 @@ private class CurlingPage(private val cover: Bitmap) {
                         depth = 2f * radius
                     }
                 }
-                val x = flatX + (turnedAlong - along) * directionX
-                val y = flatY + (turnedAlong - along) * directionY
+                val x = pageLeft + flatX + (turnedAlong - along) * directionX
+                val y = pageTop + flatY + (turnedAlong - along) * directionY
                 val perspective = cameraDistance / (cameraDistance - depth) * scale
                 vertices[index * 2] = width / 2f + (x - width / 2f) * perspective
                 vertices[index * 2 + 1] = height / 2f + (y - height / 2f) * perspective
@@ -156,29 +169,8 @@ private class CurlingPage(private val cover: Bitmap) {
         }
 
         paint.alpha = (min(1f, grow / FADE_IN_FRACTION) * 255).roundToInt()
-        canvas.drawBitmapMesh(texture, MESH_COLUMNS, MESH_ROWS, vertices, 0, coverColors, 0, paint)
+        canvas.drawBitmapMesh(mirroredCover, MESH_COLUMNS, MESH_ROWS, vertices, 0, coverColors, 0, paint)
         canvas.drawBitmapMesh(paper, MESH_COLUMNS, MESH_ROWS, vertices, 0, paperColors, 0, paint)
-    }
-
-    /** The cover cropped to fill a screen of [ratio] and mirrored, made again only when the screen changes shape. */
-    private fun mirroredCover(ratio: Float): Bitmap {
-        mirroredCover?.takeIf { mirroredFor == ratio }?.let { return it }
-        val coverRatio = cover.width.toFloat() / cover.height
-        val cropWidth = if (coverRatio > ratio) (cover.height * ratio).roundToInt() else cover.width
-        val cropHeight = if (coverRatio > ratio) cover.height else (cover.width / ratio).roundToInt()
-        val mirror = Matrix().apply { setScale(-1f, 1f) }
-        val bitmap = Bitmap.createBitmap(
-            cover,
-            (cover.width - cropWidth) / 2,
-            (cover.height - cropHeight) / 2,
-            cropWidth,
-            cropHeight,
-            mirror,
-            true,
-        )
-        mirroredCover = bitmap
-        mirroredFor = ratio
-        return bitmap
     }
 
     private fun shaded(color: Int, light: Float): Int {
