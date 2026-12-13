@@ -28,6 +28,12 @@ open class Pager(
     var longTapListener: ((MotionEvent) -> Boolean)? = null
 
     /**
+     * Called when a finger touches the pager while it's being dragged by code, so the drag can be ended first:
+     * the touch takes over the velocity tracker that the drag still needs.
+     */
+    var onTouchWhileFakeDragging: (() -> Unit)? = null
+
+    /**
      * Gesture listener that implements tap and long tap events.
      */
     private val gestureListener = object : GestureDetectorWithLongTap.Listener() {
@@ -58,6 +64,7 @@ open class Pager(
      * Dispatches a touch event.
      */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && isFakeDragging) onTouchWhileFakeDragging?.invoke()
         val handled = super.dispatchTouchEvent(ev)
         if (isGestureDetectorEnabled) {
             gestureDetector.onTouchEvent(ev)

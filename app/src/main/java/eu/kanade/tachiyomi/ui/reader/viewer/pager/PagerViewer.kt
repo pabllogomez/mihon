@@ -141,6 +141,8 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         pager.id = R.id.reader_pager
         pager.adapter = adapter
         pager.addOnPageChangeListener(pagerListener)
+        // Ending the animation ends the drag, and the pager settles on the nearest page
+        pager.onTouchWhileFakeDragging = { pageTurnAnimator?.cancel() }
         pager.tapListener = { event ->
             val viewPosition = IntArray(2)
             pager.getLocationOnScreen(viewPosition)
