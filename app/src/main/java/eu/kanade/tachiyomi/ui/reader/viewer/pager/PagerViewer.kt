@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -227,6 +228,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
                 modifier = Modifier.fillMaxSize(),
             )
             if (pageCurl != null) {
+                LaunchedEffect(pageCurl) { pageCurl.followPager() }
                 Canvas(modifier = Modifier.fillMaxSize()) { pageCurl.draw(this) }
             }
         }
@@ -389,4 +391,4 @@ private class DisallowInterceptBarrier(context: Context) : FrameLayout(context) 
     override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
 }
 
-private const val PAGE_TURN_MILLIS = 650L
+private const val PAGE_TURN_MILLIS = 1100L
