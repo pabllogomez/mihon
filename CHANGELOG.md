@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+## [v0.25.0] - 2026-12-13
 ### Added
 - Optional page turning like paper: in left to right and right to left reading, pages bend over as they turn, following your finger ([@pabllogomez](https://github.com/pabllogomez))
 
