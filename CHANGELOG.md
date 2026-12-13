@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+## [v0.24.0] - 2026-12-13
 ### Added
 - Optional opening animation: when a chapter opens, the cover grows to fit the screen and turns like a bending page ([@pabllogomez](https://github.com/pabllogomez))
 - Track every library entry that isn't on your trackers yet at once, from Browse › Migrate ([@pabllogomez](https://github.com/pabllogomez))
