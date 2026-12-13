@@ -21,6 +21,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
@@ -66,11 +68,17 @@ class TrackerImportViewModel(
     private var workJob: Job? = null
 
     init {
-        viewModelScope.launch(Dispatchers.IO) { load() }
+        viewModelScope.launch(Dispatchers.IO) {
+            // Reads the lists again when the user logs in, as on the first launch, where nobody is logged in yet
+            trackerManager.loggedInTrackersFlow()
+                .distinctUntilChangedBy { trackers -> trackers.map { it.id } }
+                .collectLatest { trackers -> load(trackers) }
+        }
     }
 
-    private suspend fun load() {
-        val lists = trackerManager.loggedInTrackers()
+    private suspend fun load(loggedInTrackers: List<Tracker>) {
+        state.update { it.copy(isLoading = true) }
+        val lists = loggedInTrackers
             .map { tracker -> viewModelScope.async(Dispatchers.IO) { tracker to readList(tracker) } }
             .awaitAll()
         // Trackers that can't list the user's series give null and aren't mentioned

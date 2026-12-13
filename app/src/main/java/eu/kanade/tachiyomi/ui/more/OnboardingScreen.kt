@@ -11,6 +11,7 @@ import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
 import mihon.app.di.appGraph
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.TrackerImportRoute
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -41,6 +42,10 @@ fun OnboardingScreen() {
             finishOnboarding()
             SearchableSettings.highlightKey = restoreSettingKey
             navigator.openSettings(SettingsDataScreen, isTabletUi)
+        },
+        onImportFromTrackers = {
+            finishOnboarding()
+            navigator.push(TrackerImportRoute)
         },
     )
 }

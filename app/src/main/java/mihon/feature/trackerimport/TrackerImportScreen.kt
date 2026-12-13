@@ -31,6 +31,8 @@ import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.manga.components.MangaCover
+import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
+import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import mihon.core.navigation.GlobalSearchRoute
 import mihon.core.navigation.LocalNavigator
@@ -40,18 +42,22 @@ import mihon.feature.trackerimport.TrackerImportViewModel.Work
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Deselect
 import mihon.icons.materialsymbols.rounded.SelectAll
+import mihon.icons.materialsymbols.rounded.Sync
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 @Composable
 fun TrackerImportScreen() {
     val navigator = LocalNavigator.current
+    val isTabletUi = isTabletUi()
     val viewModel = metroViewModel<TrackerImportViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -94,6 +100,13 @@ fun TrackerImportScreen() {
             !state.hasListingTrackers -> EmptyScreen(
                 stringRes = MR.strings.tracker_import_no_trackers,
                 modifier = Modifier.padding(paddingValues),
+                actions = listOf(
+                    EmptyScreenAction(
+                        stringRes = MR.strings.tracker_import_log_in,
+                        icon = MaterialSymbols.Rounded.Sync,
+                        onClick = { navigator.openSettings(SettingsTrackingScreen, isTabletUi) },
+                    ),
+                ),
             )
             else -> LazyColumn(contentPadding = paddingValues) {
                 item(key = "header") {

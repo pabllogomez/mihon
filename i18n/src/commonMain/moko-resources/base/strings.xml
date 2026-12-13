@@ -1213,7 +1213,7 @@
     <string name="tracker_import_title">Missing from your trackers</string>
     <string name="tracker_import_summary">Series on your tracker lists that aren’t in your library. Choose the statuses to show, look for each one in your sources and add them all at once.</string>
     <string name="tracker_import_failed">Couldn’t read the list of %s</string>
-    <string name="tracker_import_no_trackers">Log in to AniList, MyAnimeList, Kitsu or MangaUpdates in Settings › Tracking to see your lists here</string>
+    <string name="tracker_import_no_trackers">Log in to AniList, MyAnimeList, Kitsu or MangaUpdates to see your lists here</string>
     <string name="tracker_import_nothing">Every series on your lists with these statuses is already in your library</string>
     <string name="tracker_import_search">Find in sources</string>
     <string name="tracker_import_add">Add %d</string>
@@ -1225,6 +1225,8 @@
     <string name="tracker_import_add_progress">Adding…</string>
     <string name="tracker_import_progress">Read up to chapter %s</string>
     <string name="tracker_import_found">%1$s (%2$s)</string>
+    <string name="tracker_import_log_in">Log in to trackers</string>
+    <string name="onboarding_import_from_trackers">Import from trackers</string>
     <string name="fork_feature_tracker_import_title">Add what’s on your trackers</string>
     <string name="fork_feature_tracker_import_how">In global search, tap “Trackers” to see the series on your AniList, MyAnimeList, Kitsu and MangaUpdates lists that aren’t in your library. Pick the statuses, tap “Find in sources” to find each one in the source with the most chapters in your language, then “Add” to put them all in the library with the tracker linked and your progress marked as read. Tap a series to choose another source in global search.</string>
 </resources>
