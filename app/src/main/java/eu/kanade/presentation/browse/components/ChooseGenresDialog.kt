@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -33,7 +34,7 @@ import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 @Composable
 fun ChooseGenresDialog(
-    genres: List<GenreOption>,
+    genres: List<GenreOption>?,
     initialSelection: List<String>,
     onDismissRequest: () -> Unit,
     onSearch: (List<String>) -> Unit,
@@ -41,7 +42,7 @@ fun ChooseGenresDialog(
     var selected by rememberSaveable { mutableStateOf(initialSelection) }
     var filterText by rememberSaveable { mutableStateOf("") }
     val shownGenres = remember(genres, filterText) {
-        genres.filter { it.name.contains(filterText.trim(), ignoreCase = true) }
+        genres.orEmpty().filter { it.name.contains(filterText.trim(), ignoreCase = true) }
     }
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
@@ -60,7 +61,13 @@ fun ChooseGenresDialog(
                 modifier = Modifier.padding(horizontal = TabbedDialogPaddings.Horizontal),
             )
 
-            if (genres.isEmpty()) {
+            if (genres == null) {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .padding(MaterialTheme.padding.medium)
+                        .align(Alignment.CenterHorizontally),
+                )
+            } else if (genres.isEmpty()) {
                 Text(
                     text = stringResource(MR.strings.genre_search_none),
                     modifier = Modifier

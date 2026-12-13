@@ -39,6 +39,7 @@ import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 
 abstract class SearchViewModel(
@@ -217,9 +218,13 @@ abstract class SearchViewModel(
     }
 
     fun openGenresDialog() {
+        state.update { it.copy(dialog = Dialog.ChooseGenres(genres = null)) }
         viewModelScope.launch(Dispatchers.IO) {
-            val genres = getSelectedSources()
-                .flatMap { source -> source.genreNames().map { it to source.id } }
+            val sourceGenres = getSelectedSources()
+                .map { source -> async { source.genreNames().map { it to source.id } } }
+                .awaitAll()
+            val genres = sourceGenres
+                .flatten()
                 .groupBy { (name, _) -> name.lowercase() }
                 .map { (_, sourceGenres) ->
                     GenreOption(
@@ -228,7 +233,16 @@ abstract class SearchViewModel(
                     )
                 }
                 .sortedBy { it.name.lowercase() }
-            state.update { it.copy(dialog = Dialog.ChooseGenres(genres)) }
+            // Unless it was closed meanwhile
+            state.update { current ->
+                if (current.dialog is Dialog.ChooseGenres) {
+                    current.copy(
+                        dialog = Dialog.ChooseGenres(genres),
+                    )
+                } else {
+                    current
+                }
+            }
         }
     }
 
@@ -248,9 +262,12 @@ abstract class SearchViewModel(
 
         searchJob?.cancel()
         searchJob = viewModelScope.launch(Dispatchers.IO) {
-            val sourceFilters = getSelectedSources().mapNotNull { source ->
-                source.filtersWithGenres(genres)?.let { filters -> source to filters }
-            }
+            val sourceFilters = getSelectedSources()
+                .filter { source ->
+                    val names = source.genreNames()
+                    genres.all { genre -> names.any { it.equals(genre, ignoreCase = true) } }
+                }
+                .mapNotNull { source -> source.filtersWithGenres(genres)?.let { filters -> source to filters } }
             updateItems(sourceFilters.associate { (source, _) -> source to SearchItemResult.Loading })
 
             sourceFilters.map { (source, filters) ->
@@ -273,11 +290,16 @@ abstract class SearchViewModel(
         }
     }
 
+    // Building a source's filters can be slow, and the genres are listed and then searched with
+    private val genreNamesBySource = ConcurrentHashMap<Long, List<String>>()
+
     private fun Source.genreNames(): List<String> {
-        return genreFilters(getFilterListOrNull() ?: return emptyList())
-            .map { it.name.trim() }
-            .filter { it.isNotEmpty() }
-            .distinctBy { it.lowercase() }
+        return genreNamesBySource.getOrPut(id) {
+            genreFilters(getFilterListOrNull() ?: return emptyList())
+                .map { it.name.trim() }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase() }
+        }
     }
 
     /** The source's filters with every one of [genres] picked, or null when it lacks one of them. */
@@ -483,7 +505,9 @@ abstract class SearchViewModel(
     sealed interface Dialog {
         data class Migrate(val target: Manga, val current: Manga) : Dialog
         data class ChooseSeries(val query: String, val series: List<TitleSearchResult>) : Dialog
-        data class ChooseGenres(val genres: List<GenreOption>) : Dialog
+
+        /** [genres] is null while they're being read from the sources. */
+        data class ChooseGenres(val genres: List<GenreOption>?) : Dialog
     }
 }
 
