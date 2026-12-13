@@ -1229,4 +1229,19 @@
     <string name="onboarding_import_from_trackers">Import from trackers</string>
     <string name="fork_feature_tracker_import_title">Add what’s on your trackers</string>
     <string name="fork_feature_tracker_import_how">In Browse › Migrate, tap “Import from trackers” to see the series on your AniList, MyAnimeList, Kitsu and MangaUpdates lists that aren’t in your library. Pick the statuses, tap “Find in sources” to find each one in the source with the most chapters in your language, then “Add” to put them all in the library with the tracker linked and your progress marked as read. Tap a series to choose another source in global search.</string>
+    <string name="track_library_title">Track library</string>
+    <string name="track_library_entry_summary">Put the library entries that aren’t tracked yet on your trackers</string>
+    <string name="track_library_summary">Library entries missing from the trackers you choose. Each one is looked for by all of its names; check the matches before tracking them. Tap an entry to fix it on its page.</string>
+    <string name="track_library_nothing">Every library entry is already on the chosen trackers</string>
+    <string name="track_library_search">Find on trackers</string>
+    <string name="track_library_track">Track %d</string>
+    <string name="track_library_searching">Looking on trackers: %1$d of %2$d</string>
+    <string name="track_library_tracking">Tracking: %1$d of %2$d</string>
+    <string name="track_library_result">%1$s: %2$s</string>
+    <string name="track_library_looking">looking…</string>
+    <string name="track_library_not_found">not found</string>
+    <string name="track_library_tracking_one">tracking…</string>
+    <string name="track_library_tracked">tracked</string>
+    <string name="fork_feature_track_library_title">Track the whole library at once</string>
+    <string name="fork_feature_track_library_how">In Browse › Migrate, tap “Track library” to see the entries that aren’t on your trackers yet. Choose the trackers, tap “Find on trackers” to look for each entry by all of its names, check the matches and tap “Track” to add them all. Secret entries are left out.</string>
 </resources>

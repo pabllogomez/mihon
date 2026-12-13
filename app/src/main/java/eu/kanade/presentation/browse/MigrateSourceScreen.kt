@@ -27,6 +27,7 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.ArrowDownward
 import mihon.icons.materialsymbols.rounded.ArrowUpward
+import mihon.icons.materialsymbols.rounded.BookmarkAdd
 import mihon.icons.materialsymbols.rounded.Numbers
 import mihon.icons.materialsymbols.rounded.SortByAlpha
 import mihon.icons.materialsymbols.rounded.Sync
@@ -54,6 +55,7 @@ fun MigrateSourceScreen(
     onToggleSortingDirection: () -> Unit,
     onToggleSortingMode: () -> Unit,
     onClickImportFromTrackers: () -> Unit,
+    onClickTrackLibrary: () -> Unit,
 ) {
     val context = LocalContext.current
     when {
@@ -83,6 +85,7 @@ fun MigrateSourceScreen(
                 sortingDirection = state.sortingDirection,
                 onToggleSortingDirection = onToggleSortingDirection,
                 onClickImportFromTrackers = onClickImportFromTrackers,
+                onClickTrackLibrary = onClickTrackLibrary,
             )
     }
 }
@@ -98,6 +101,7 @@ private fun MigrateSourceList(
     sortingDirection: SetMigrateSorting.Direction,
     onToggleSortingDirection: () -> Unit,
     onClickImportFromTrackers: () -> Unit,
+    onClickTrackLibrary: () -> Unit,
 ) {
     ScrollbarLazyColumn(
         contentPadding = contentPadding + topSmallPaddingValues,
@@ -108,6 +112,14 @@ private fun MigrateSourceList(
                 subtitle = stringResource(MR.strings.tracker_import_entry_summary),
                 icon = MaterialSymbols.Rounded.Sync,
                 onPreferenceClick = onClickImportFromTrackers,
+            )
+        }
+        item(key = "track-library") {
+            TextPreferenceWidget(
+                title = stringResource(MR.strings.track_library_title),
+                subtitle = stringResource(MR.strings.track_library_entry_summary),
+                icon = MaterialSymbols.Rounded.BookmarkAdd,
+                onPreferenceClick = onClickTrackLibrary,
             )
         }
 

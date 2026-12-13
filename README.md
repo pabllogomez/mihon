@@ -20,6 +20,7 @@ It installs alongside Mihon as a separate app. To bring your library over, creat
 * Search sources with every name of a series, from MangaBaka and AniList, and see how many chapters each source has.
 * Search every source by genres and tags at once.
 * Add the series on your tracker lists that are missing from your library, all at once.
+* Put every library entry that isn't tracked yet on your trackers, all at once.
 * Fill in an entry's missing chapters from the same series in other sources, in its language first and then in others, with chapters in another language tagged.
 * See on library covers how many chapters an entry is missing.
 * Merge an entry into a library entry of the same series.

@@ -48,6 +48,7 @@ import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
 import mihon.feature.support.SupportUsScreen
 import mihon.feature.trackerimport.TrackerImportScreen
+import mihon.feature.tracklibrary.TrackLibraryScreen
 import mihon.feature.upcoming.UpcomingScreen
 
 fun EntryProviderScope<NavKey>.appEntries() {
@@ -92,6 +93,10 @@ fun EntryProviderScope<NavKey>.appEntries() {
 
     entry<TrackerImportRoute> {
         TrackerImportScreen()
+    }
+
+    entry<TrackLibraryRoute> {
+        TrackLibraryScreen()
     }
 
     entry<BrowseSourceRoute> { route ->
