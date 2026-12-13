@@ -1012,7 +1012,7 @@
     <string name="fork_feature_volume_cover_title">Capas dos volumes</string>
     <string name="fork_feature_volume_cover_how">Toque na capa da obra, depois no botão de editar e em “Capa de volume” para escolher a capa de qualquer volume no MangaDex.</string>
     <string name="fork_feature_title_menu_title">Menu do nome da obra</string>
-    <string name="fork_feature_title_menu_how">Toque no nome da obra para copiá-lo ou para ver obras parecidas e obras do mesmo autor, do AniList. Toque numa obra para buscá-la em todas as fontes.</string>
+    <string name="fork_feature_title_menu_how">Toque no nome da obra para buscá-la em todas as fontes. Segure o nome para copiá-lo ou para ver obras parecidas e obras do mesmo autor, do AniList. Toque numa obra para buscá-la em todas as fontes.</string>
     <string name="fork_feature_tracking_title">Progresso de leitura entre aparelhos</string>
     <string name="fork_feature_tracking_how">Entre no mesmo monitorador em todos os aparelhos. Ler ou marcar capítulos como lidos atualiza o monitorador, e abrir a obra ou atualizar a biblioteca marca como lido o que foi lido em outro aparelho. Se você desmarcar capítulos abaixo do progresso do monitorador, o app pergunta se deve voltá-lo.</string>
     <string name="fork_feature_secret_title">Área secreta</string>

@@ -468,15 +468,8 @@ private fun ColumnScope.MangaContentInfo(
             text = title.ifBlank { stringResource(MR.strings.unknown_title) },
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.clickableNoIndication(
-                onLongClick = {
-                    if (title.isNotBlank()) {
-                        context.copyToClipboard(
-                            title,
-                            title,
-                        )
-                    }
-                },
-                onClick = { if (title.isNotBlank()) showTitleMenu = true },
+                onLongClick = { if (title.isNotBlank()) showTitleMenu = true },
+                onClick = { if (title.isNotBlank()) doSearch(title, true) },
             ),
             textAlign = textAlign,
         )

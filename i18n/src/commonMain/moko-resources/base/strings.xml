@@ -1193,7 +1193,7 @@
     <string name="fork_feature_volume_cover_title">Volume covers</string>
     <string name="fork_feature_volume_cover_how">Tap an entry\'s cover, then the edit button and “Volume cover” to pick the cover of any volume from MangaDex.</string>
     <string name="fork_feature_title_menu_title">Title menu</string>
-    <string name="fork_feature_title_menu_how">Tap an entry\'s title to copy it, or to list similar works or works by the same author from AniList. Tap a work to search it in every source.</string>
+    <string name="fork_feature_title_menu_how">Tap an entry\'s title to search it in every source. Long press it to copy it, or to list similar works or works by the same author from AniList. Tap a work to search it in every source.</string>
     <string name="fork_feature_tracking_title">Reading progress across devices</string>
     <string name="fork_feature_tracking_how">Log in to the same tracker on every device. Reading or marking chapters read updates the tracker, and opening an entry or updating the library marks as read what was read elsewhere. When you mark chapters unread below the tracker\'s progress, the app asks whether to move the tracker back.</string>
     <string name="fork_feature_secret_title">Secret area</string>
