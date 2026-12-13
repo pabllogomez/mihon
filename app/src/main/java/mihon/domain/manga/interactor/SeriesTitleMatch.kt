@@ -1,6 +1,8 @@
 package mihon.domain.manga.interactor
 
 import com.aallam.similarity.NormalizedLevenshtein
+import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.model.SManga
 import mihon.domain.track.interactor.SearchAlternativeTitles
 
 /** Tells which of a source's search results is the series known by some names. */
@@ -28,6 +30,24 @@ object SeriesTitleMatch {
             .filter { (_, score) -> score >= MIN_SIMILARITY }
             .maxByOrNull { (_, score) -> score }
             ?.first
+    }
+
+    /** Searches [source] with [titles] until one gives a near exact match, and returns the closest result. */
+    suspend fun findInSource(source: CatalogueSource, titles: List<String>): SManga? {
+        var best: SManga? = null
+        var bestScore = 0.0
+        for (title in titles) {
+            val results = source.getSearchManga(1, title, source.getFilterList()).mangas
+            results.forEach { result ->
+                val score = score(result.title, titles)
+                if (score > bestScore) {
+                    best = result
+                    bestScore = score
+                }
+            }
+            if (bestScore >= EXACT_SIMILARITY) break
+        }
+        return best.takeIf { bestScore >= MIN_SIMILARITY }
     }
 
     // Titles are compared without case, spaces or punctuation, so a close match is very likely the same series

@@ -12,7 +12,6 @@ import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.model.SChapter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,11 +28,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import mihon.domain.manga.interactor.SeriesTitleMatch
+import mihon.domain.manga.interactor.distinctChapterCount
 import mihon.domain.manga.model.toDomainManga
 import mihon.domain.track.interactor.SearchAlternativeTitles
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
-import tachiyomi.domain.chapter.service.ChapterRecognition
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
@@ -425,22 +424,6 @@ abstract class SearchViewModel(
             logcat(LogPriority.WARN, e) { "Couldn't count the chapters of ${manga.title} in ${source.name}" }
             null
         }
-    }
-
-    /** Counts chapters with the same number, such as the same chapter from several groups, once. */
-    private fun List<SChapter>.distinctChapterCount(mangaTitle: String): Int {
-        val (numbered, unnumbered) = map { chapter ->
-            val number = ChapterRecognition.parseChapterNumber(
-                mangaTitle,
-                chapter.name,
-                chapter.chapter_number.toDouble(),
-            )
-            number to chapter.name
-        }
-            .partition { (number, _) -> number >= 0 }
-        val distinctNumbers = numbered.distinctBy { (number, _) -> number }.size
-        val distinctUnnumbered = unnumbered.distinctBy { (_, name) -> name }.size
-        return distinctNumbers + distinctUnnumbered
     }
 
     private fun updateItems(items: Map<Source, SearchItemResult>) {

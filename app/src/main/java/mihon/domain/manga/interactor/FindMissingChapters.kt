@@ -4,7 +4,6 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.Source
-import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.ProducerScope
@@ -101,7 +100,7 @@ class FindMissingChapters(
     }
 
     private suspend fun findMatch(source: CatalogueSource, titles: List<String>, knownNumbers: Set<Double>): Match? {
-        val sourceManga = findClosestManga(source, titles) ?: return null
+        val sourceManga = SeriesTitleMatch.findInSource(source, titles) ?: return null
         val manga = networkToLocalManga(sourceManga.toDomainManga(source.id))
         updateMangaFromRemote(source = source, manga = manga, updateChapters = true).getOrThrow()
         val missingNumbers = getChaptersByMangaId.await(manga.id)
@@ -111,23 +110,6 @@ class FindMissingChapters(
             .sorted()
         if (missingNumbers.isEmpty()) return null
         return Match(manga = manga, source = source, missingNumbers = missingNumbers)
-    }
-
-    private suspend fun findClosestManga(source: CatalogueSource, titles: List<String>): SManga? {
-        var best: SManga? = null
-        var bestScore = 0.0
-        for (title in titles) {
-            val results = source.getSearchManga(1, title, source.getFilterList()).mangas
-            results.forEach { result ->
-                val score = SeriesTitleMatch.score(result.title, titles)
-                if (score > bestScore) {
-                    best = result
-                    bestScore = score
-                }
-            }
-            if (bestScore >= SeriesTitleMatch.EXACT_SIMILARITY) break
-        }
-        return best.takeIf { bestScore >= SeriesTitleMatch.MIN_SIMILARITY }
     }
 
     private suspend fun getEnabledSources(): List<CatalogueSource> {
