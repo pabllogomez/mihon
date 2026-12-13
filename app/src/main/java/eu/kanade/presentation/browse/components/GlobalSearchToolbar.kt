@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Keep
@@ -54,6 +55,8 @@ fun GlobalSearchToolbar(
     isLookingUpTitles: Boolean,
     searchTitles: List<String>,
     scrollBehavior: TopAppBarScrollBehavior,
+    genres: List<String> = emptyList(),
+    onClickGenres: (() -> Unit)? = null,
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         Box {
@@ -166,6 +169,37 @@ fun GlobalSearchToolbar(
                 label = {
                     Text(text = stringResource(MR.strings.alternative_titles))
                 },
+            )
+
+            if (onClickGenres != null) {
+                FilterChip(
+                    selected = genres.isNotEmpty(),
+                    onClick = onClickGenres,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = MaterialSymbols.AutoMirroredRounded.Label,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(FilterChipDefaults.IconSize),
+                        )
+                    },
+                    label = {
+                        Text(text = stringResource(MR.strings.genre_search_chip))
+                    },
+                )
+            }
+        }
+
+        if (genres.isNotEmpty()) {
+            Text(
+                text = stringResource(MR.strings.genre_search_searching, genres.joinToString(" · ")),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(horizontal = MaterialTheme.padding.medium)
+                    .padding(bottom = MaterialTheme.padding.small)
+                    .secondaryItemAlpha(),
             )
         }
 

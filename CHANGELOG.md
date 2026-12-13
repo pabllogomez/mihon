@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Added
+- Search every source by genres and tags at once from global search ([@pabllogomez](https://github.com/pabllogomez))
 
 ## [v0.22.1] - 2026-12-12
 ### Improved

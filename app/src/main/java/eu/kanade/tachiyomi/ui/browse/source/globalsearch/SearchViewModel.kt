@@ -10,6 +10,8 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.Filter
+import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.SChapter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -147,7 +149,8 @@ abstract class SearchViewModel(
 
     fun setSourceFilter(filter: SourceFilter) {
         state.update { it.copy(sourceFilter = filter) }
-        search()
+        val genres = state.value.genres
+        if (genres.isNotEmpty()) searchGenres(genres) else search()
     }
 
     fun toggleFilterResults() {
@@ -213,10 +216,105 @@ abstract class SearchViewModel(
         searchSources(titles, reuseResults = false)
     }
 
+    fun openGenresDialog() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val genres = getSelectedSources()
+                .flatMap { source -> source.genreNames().map { it to source.id } }
+                .groupBy { (name, _) -> name.lowercase() }
+                .map { (_, sourceGenres) ->
+                    GenreOption(
+                        name = sourceGenres.first().first,
+                        sourceCount = sourceGenres.distinctBy { (_, sourceId) -> sourceId }.size,
+                    )
+                }
+                .sortedBy { it.name.lowercase() }
+            state.update { it.copy(dialog = Dialog.ChooseGenres(genres)) }
+        }
+    }
+
+    /** Lists every source that has all of [genres] with its entries in all of them. */
+    fun searchGenres(genres: List<String>) {
+        // So searching the same text again afterwards isn't taken for the search already shown
+        lastQuery = null
+        rankByChapterCount = false
+        state.update {
+            it.copy(
+                dialog = null,
+                genres = genres,
+                searchTitles = emptyList(),
+                rankedByChapterCount = false,
+            )
+        }
+
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch(Dispatchers.IO) {
+            val sourceFilters = getSelectedSources().mapNotNull { source ->
+                source.filtersWithGenres(genres)?.let { filters -> source to filters }
+            }
+            updateItems(sourceFilters.associate { (source, _) -> source to SearchItemResult.Loading })
+
+            sourceFilters.map { (source, filters) ->
+                async {
+                    val result = try {
+                        val page = withContext(coroutineDispatcher) { source.getSearchManga(1, "", filters) }
+                        val mangas = page.mangas
+                            .map { it.toDomainManga(source.id) }
+                            .distinctBy { it.url }
+                        SearchItemResult.Success(networkToLocalManga(mangas))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        SearchItemResult.Error(e)
+                    }
+                    if (isActive) updateItem(source, result)
+                }
+            }
+                .awaitAll()
+        }
+    }
+
+    private fun Source.genreNames(): List<String> {
+        return genreFilters(getFilterListOrNull() ?: return emptyList())
+            .map { it.name.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+    }
+
+    /** The source's filters with every one of [genres] picked, or null when it lacks one of them. */
+    private fun Source.filtersWithGenres(genres: List<String>): FilterList? {
+        val filters = getFilterListOrNull() ?: return null
+        val genreFilters = genreFilters(filters)
+        genres.forEach { genre ->
+            when (val filter = genreFilters.find { it.name.trim().equals(genre, ignoreCase = true) }) {
+                is Filter.TriState -> filter.state = Filter.TriState.STATE_INCLUDE
+                is Filter.CheckBox -> filter.state = true
+                else -> return null
+            }
+        }
+        return filters
+    }
+
+    /** The options sources group under a filter, which is where they list their genres and tags. */
+    private fun genreFilters(filters: FilterList): List<Filter<*>> {
+        return filters
+            .filterIsInstance<Filter.Group<*>>()
+            .flatMap { group -> group.state.filterIsInstance<Filter<*>>() }
+            .filter { it is Filter.CheckBox || it is Filter.TriState }
+    }
+
+    private fun Source.getFilterListOrNull(): FilterList? {
+        return try {
+            getFilterList()
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Couldn't get the filters of $name" }
+            null
+        }
+    }
+
     private fun searchSources(titles: List<String>, reuseResults: Boolean) {
         lastSearchTitles = titles
         rankByChapterCount = false
-        state.update { it.copy(searchTitles = titles, rankedByChapterCount = false) }
+        state.update { it.copy(searchTitles = titles, genres = emptyList(), rankedByChapterCount = false) }
 
         searchJob?.cancel()
         searchJob = viewModelScope.launch(Dispatchers.IO) {
@@ -370,6 +468,8 @@ abstract class SearchViewModel(
         val isLookingUpTitles: Boolean = false,
         /** Every title sources are searched with; more than one when alternative titles are used. */
         val searchTitles: List<String> = emptyList(),
+        /** Genres searched instead of a text, every one of them in each source. */
+        val genres: List<String> = emptyList(),
         /** Whether results are ordered by how many chapters they have, which happens once every source is done. */
         val rankedByChapterCount: Boolean = false,
     ) {
@@ -383,8 +483,16 @@ abstract class SearchViewModel(
     sealed interface Dialog {
         data class Migrate(val target: Manga, val current: Manga) : Dialog
         data class ChooseSeries(val query: String, val series: List<TitleSearchResult>) : Dialog
+        data class ChooseGenres(val genres: List<GenreOption>) : Dialog
     }
 }
+
+@Immutable
+data class GenreOption(
+    val name: String,
+    /** How many of the searched sources offer it. */
+    val sourceCount: Int,
+)
 
 enum class SourceFilter {
     All,

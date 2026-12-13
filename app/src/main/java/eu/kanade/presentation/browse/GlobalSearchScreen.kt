@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import eu.kanade.presentation.browse.components.ChooseGenresDialog
 import eu.kanade.presentation.browse.components.ChooseSeriesDialog
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.components.GlobalSearchErrorResultItem
@@ -39,6 +40,9 @@ fun GlobalSearchScreen(
     onToggleResults: () -> Unit,
     onToggleAlternativeTitles: () -> Unit,
     onChooseSeries: (TitleSearchResult?) -> Unit,
+    onClickGenres: () -> Unit,
+    onSearchGenres: (List<String>) -> Unit,
+    onDismissDialog: () -> Unit,
     getManga: @Composable (Manga) -> State<Manga>,
     onClickSource: (Source) -> Unit,
     onClickItem: (Manga) -> Unit,
@@ -63,6 +67,8 @@ fun GlobalSearchScreen(
                 isLookingUpTitles = state.isLookingUpTitles,
                 searchTitles = state.searchTitles,
                 scrollBehavior = scrollBehavior,
+                genres = state.genres,
+                onClickGenres = onClickGenres,
             )
         },
     ) { paddingValues ->
@@ -77,13 +83,23 @@ fun GlobalSearchScreen(
         )
     }
 
-    val dialog = state.dialog
-    if (dialog is SearchViewModel.Dialog.ChooseSeries) {
-        ChooseSeriesDialog(
-            query = dialog.query,
-            series = dialog.series,
-            onChoose = onChooseSeries,
-        )
+    when (val dialog = state.dialog) {
+        is SearchViewModel.Dialog.ChooseSeries -> {
+            ChooseSeriesDialog(
+                query = dialog.query,
+                series = dialog.series,
+                onChoose = onChooseSeries,
+            )
+        }
+        is SearchViewModel.Dialog.ChooseGenres -> {
+            ChooseGenresDialog(
+                genres = dialog.genres,
+                initialSelection = state.genres,
+                onDismissRequest = onDismissDialog,
+                onSearch = onSearchGenres,
+            )
+        }
+        else -> {}
     }
 }
 

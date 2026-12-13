@@ -64,8 +64,13 @@ fun GlobalSearchScreen(
             onToggleResults = viewModel::toggleFilterResults,
             onToggleAlternativeTitles = viewModel::toggleAlternativeTitles,
             onChooseSeries = viewModel::onSeriesChosen,
+            onClickGenres = viewModel::openGenresDialog,
+            onSearchGenres = viewModel::searchGenres,
+            onDismissDialog = viewModel::clearDialog,
             onClickSource = {
-                navigator.push(BrowseSourceRoute(it.id, state.searchQuery))
+                // The source can't be opened with several genres, so a genre search opens its main listing
+                val query = state.searchQuery.takeIf { state.genres.isEmpty() }
+                navigator.push(BrowseSourceRoute(it.id, query))
             },
             onClickItem = { navigator.push(MangaRoute(it.id, true)) },
             onLongClickItem = { navigator.push(MangaRoute(it.id, true)) },
