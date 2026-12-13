@@ -10,6 +10,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MigrateMangaRoute
+import mihon.core.navigation.TrackerImportRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import tachiyomi.i18n.MR
@@ -42,6 +43,7 @@ fun migrateSourceTab(): TabContent {
                 },
                 onToggleSortingDirection = viewModel::toggleSortingDirection,
                 onToggleSortingMode = viewModel::toggleSortingMode,
+                onClickImportFromTrackers = { navigator.push(TrackerImportRoute) },
             )
         },
     )

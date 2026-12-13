@@ -12,7 +12,6 @@ import eu.kanade.presentation.browse.GlobalSearchScreen
 import mihon.core.navigation.BrowseSourceRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
-import mihon.core.navigation.TrackerImportRoute
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 @Composable
@@ -67,7 +66,6 @@ fun GlobalSearchScreen(
             onChooseSeries = viewModel::onSeriesChosen,
             onClickGenres = viewModel::openGenresDialog,
             onSearchGenres = viewModel::searchGenres,
-            onClickTrackerImport = { navigator.push(TrackerImportRoute) },
             onDismissDialog = viewModel::clearDialog,
             onClickSource = {
                 // The source can't be opened with several genres, so a genre search opens its main listing

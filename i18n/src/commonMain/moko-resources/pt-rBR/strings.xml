@@ -1028,7 +1028,7 @@
     <string name="genre_search_searching">Gêneros: %s</string>
     <string name="fork_feature_genre_search_title">Buscar por gêneros em todas as fontes</string>
     <string name="fork_feature_genre_search_how">Na busca global, toque em “Gêneros” e marque os gêneros e tags que quiser, tirados das suas fontes. Cada fonte que tiver todos eles mostra as obras desses gêneros. “Fixado” e “Todas” escolhem em quais fontes buscar.</string>
-    <string name="tracker_import_chip">Monitoramentos</string>
+    <string name="tracker_import_entry_summary">Adicionar as obras das suas listas nos monitoramentos que não estão na biblioteca</string>
     <string name="tracker_import_title">Faltando dos monitoramentos</string>
     <string name="tracker_import_summary">Obras das suas listas nos monitoramentos que não estão na biblioteca. Escolha os status para mostrar, procure cada uma nas suas fontes e adicione todas de uma vez.</string>
     <string name="tracker_import_failed">Não foi possível ler a lista do %s</string>
@@ -1047,5 +1047,5 @@
     <string name="tracker_import_log_in">Entrar nos monitoramentos</string>
     <string name="onboarding_import_from_trackers">Importar dos monitoramentos</string>
     <string name="fork_feature_tracker_import_title">Adicionar o que está nos monitoramentos</string>
-    <string name="fork_feature_tracker_import_how">Na busca global, toque em “Monitoramentos” para ver as obras das suas listas no AniList, MyAnimeList, Kitsu e MangaUpdates que não estão na biblioteca. Escolha os status, toque em “Buscar nas fontes” para achar cada uma na fonte com mais capítulos no seu idioma e depois em “Adicionar” para colocar todas na biblioteca com o monitoramento ligado e o progresso marcado como lido. Toque numa obra para escolher outra fonte na busca global.</string>
+    <string name="fork_feature_tracker_import_how">Em Navegar › Migrar, toque em “Importar dos monitoramentos” para ver as obras das suas listas no AniList, MyAnimeList, Kitsu e MangaUpdates que não estão na biblioteca. Escolha os status, toque em “Buscar nas fontes” para achar cada uma na fonte com mais capítulos no seu idioma e depois em “Adicionar” para colocar todas na biblioteca com o monitoramento ligado e o progresso marcado como lido. Toque numa obra para escolher outra fonte na busca global.</string>
 </resources>

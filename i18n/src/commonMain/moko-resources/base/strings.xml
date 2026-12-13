@@ -1209,7 +1209,7 @@
     <string name="genre_search_searching">Genres: %s</string>
     <string name="fork_feature_genre_search_title">Search by genres in every source</string>
     <string name="fork_feature_genre_search_how">In global search, tap “Genres” and check the genres and tags you want, taken from your sources. Every source that has all of them shows its entries in them. “Pinned” and “All” choose which sources are searched.</string>
-    <string name="tracker_import_chip">Trackers</string>
+    <string name="tracker_import_entry_summary">Add the series on your tracker lists that aren’t in your library</string>
     <string name="tracker_import_title">Missing from your trackers</string>
     <string name="tracker_import_summary">Series on your tracker lists that aren’t in your library. Choose the statuses to show, look for each one in your sources and add them all at once.</string>
     <string name="tracker_import_failed">Couldn’t read the list of %s</string>
@@ -1228,5 +1228,5 @@
     <string name="tracker_import_log_in">Log in to trackers</string>
     <string name="onboarding_import_from_trackers">Import from trackers</string>
     <string name="fork_feature_tracker_import_title">Add what’s on your trackers</string>
-    <string name="fork_feature_tracker_import_how">In global search, tap “Trackers” to see the series on your AniList, MyAnimeList, Kitsu and MangaUpdates lists that aren’t in your library. Pick the statuses, tap “Find in sources” to find each one in the source with the most chapters in your language, then “Add” to put them all in the library with the tracker linked and your progress marked as read. Tap a series to choose another source in global search.</string>
+    <string name="fork_feature_tracker_import_how">In Browse › Migrate, tap “Import from trackers” to see the series on your AniList, MyAnimeList, Kitsu and MangaUpdates lists that aren’t in your library. Pick the statuses, tap “Find in sources” to find each one in the source with the most chapters in your language, then “Add” to put them all in the library with the tracker linked and your progress marked as read. Tap a series to choose another source in global search.</string>
 </resources>

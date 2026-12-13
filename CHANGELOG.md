@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Changed
+- Import from trackers now lives in Browse › Migrate instead of global search ([@pabllogomez](https://github.com/pabllogomez))
 
 ## [v0.23.0] - 2026-12-13
 ### Added
