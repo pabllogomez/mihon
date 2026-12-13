@@ -153,12 +153,22 @@ jobs:
           tag_name: ${{ needs.get_tag.outputs.tag }}
           name: Mihon-Tankobon ${{ needs.get_tag.outputs.tag }}
           body: |
+            <!-- lang:en -->
             Mihon-Tankobon is an unofficial fork of [Mihon](https://github.com/mihonapp/mihon). Report problems with it here, not to Mihon.
 
             Check out the [past release notes](https://github.com/pabllogomez/mihon/releases) if you're upgrading from an earlier version.
 
+            <!-- lang:pt -->
+            O Mihon-Tankobon é um fork não oficial do [Mihon](https://github.com/mihonapp/mihon). Relate problemas com ele aqui, não ao Mihon.
+
+            Veja as [notas das versões anteriores](https://github.com/pabllogomez/mihon/releases) se estiver atualizando de uma versão mais antiga.
+
             <!-->
 
+            <!-- lang:en -->
+
+
+            <!-- lang:pt -->
 
 
             <!-->

@@ -15,6 +15,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Search every source by genres and tags at once from global search ([@pabllogomez](https://github.com/pabllogomez))
 - Add the series on your AniList, MyAnimeList, Kitsu and MangaUpdates lists that are missing from your library, all at once, from the source with the most chapters in your language ([@pabllogomez](https://github.com/pabllogomez))
 - Offer to import the series on your trackers when setting up the app, next to restoring a backup ([@pabllogomez](https://github.com/pabllogomez))
+### Improved
+- Show what's new in an update in the app's language when the notes have it ([@pabllogomez](https://github.com/pabllogomez))
 
 ## [v0.22.1] - 2026-12-12
 ### Improved

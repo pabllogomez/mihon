@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.manga.components.MarkdownRender
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
@@ -98,8 +99,9 @@ fun NewUpdateScreen(
                 .fillMaxWidth()
                 .padding(vertical = MaterialTheme.padding.large),
         ) {
+            val language = LocalConfiguration.current.locales[0].language
             MarkdownRender(
-                content = changelogInfo,
+                content = remember(changelogInfo, language) { releaseNotesIn(changelogInfo, language) },
                 flavour = remember { GFMFlavourDescriptor() },
             )
 
