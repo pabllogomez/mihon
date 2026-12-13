@@ -22,7 +22,7 @@ It installs alongside Mihon as a separate app. To bring your library over, creat
 * See on library covers how many chapters an entry is missing.
 * Merge an entry into a library entry of the same series.
 * Organize chapters by volume, from MangaDex, Wikipedia or the chapter names, and pick a volume's cover.
-* Tap an entry's title to copy it or list similar works and works by the same author.
+* Long press an entry's title to copy it or list similar works and works by the same author.
 * Keep reading progress in step across devices through trackers.
 * A secret area with its own PIN for entries and categories.
 * Install, uninstall and test extensions in bulk.
