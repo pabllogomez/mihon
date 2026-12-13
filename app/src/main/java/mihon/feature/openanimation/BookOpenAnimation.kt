@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.createBitmap
@@ -73,9 +74,15 @@ fun BookOpenAnimation(
         onFinished()
     }
 
-    val curlingPage = page ?: return
+    // Present from the first frame: inserting it next to the reader once the cover loaded crashed the layout
     Canvas(modifier = Modifier.fillMaxSize()) {
-        curlingPage.draw(drawContext.canvas.nativeCanvas, size.width, size.height, grow.value, turn.value)
+        val curlingPage = page
+        if (curlingPage == null) {
+            // Keeps the chapter hidden until the cover covers it
+            drawRect(Color.Black)
+        } else {
+            curlingPage.draw(drawContext.canvas.nativeCanvas, size.width, size.height, grow.value, turn.value)
+        }
     }
 }
 
