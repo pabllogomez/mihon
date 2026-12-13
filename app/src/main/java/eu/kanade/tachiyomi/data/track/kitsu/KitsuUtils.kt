@@ -3,10 +3,12 @@ package eu.kanade.tachiyomi.data.track.kitsu
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.kitsu.dto.KitsuUser
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import eu.kanade.tachiyomi.data.track.model.TrackerListEntry
 import mihon.graphql.kitsu.KitsuFindLibMangaQuery
 import mihon.graphql.kitsu.KitsuGetCurrentAccountQuery
 import mihon.graphql.kitsu.KitsuGetMangaDetailsByIdQuery
 import mihon.graphql.kitsu.KitsuGetMangaDetailsBySlugQuery
+import mihon.graphql.kitsu.KitsuGetUserMangaListQuery
 import mihon.graphql.kitsu.KitsuSearchMangaByTitleQuery
 import mihon.graphql.kitsu.fragment.MangaFragment
 import mihon.graphql.kitsu.type.LibraryEntryStatusEnum
@@ -63,6 +65,20 @@ internal fun KitsuFindLibMangaQuery.FindMangaById.toTrackSearch(trackId: Long): 
         last_chapter_read = myLibraryEntry.progress.toDouble()
         private = myLibraryEntry.private
     }
+}
+
+internal fun KitsuGetUserMangaListQuery.Node.toTrackerListEntry(trackId: Long): TrackerListEntry? {
+    val entry = this
+    val manga = entry.media.onManga ?: return null
+    val track = manga.mangaFragment.toTrackSearch(trackId).apply {
+        library_id = entry.id.toLong()
+        status = entry.status.toLocalStatus()
+        last_chapter_read = entry.progress.toDouble()
+    }
+    val titles = listOf(track.title, manga.titles.canonical) +
+        listOfNotNull(manga.titles.original) +
+        manga.titles.alternatives.orEmpty()
+    return TrackerListEntry(track = track, titles = titles.filter { it.isNotBlank() }.distinct())
 }
 
 private fun MangaFragment.toTrackSearch(trackId: Long): TrackSearch {

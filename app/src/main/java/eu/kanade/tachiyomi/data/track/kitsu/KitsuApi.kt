@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.kitsu.dto.KitsuOAuth
 import eu.kanade.tachiyomi.data.track.kitsu.dto.KitsuUser
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import eu.kanade.tachiyomi.data.track.model.TrackerListEntry
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
@@ -22,6 +23,7 @@ import mihon.graphql.kitsu.KitsuFindLibMangaQuery
 import mihon.graphql.kitsu.KitsuGetCurrentAccountQuery
 import mihon.graphql.kitsu.KitsuGetMangaDetailsByIdQuery
 import mihon.graphql.kitsu.KitsuGetMangaDetailsBySlugQuery
+import mihon.graphql.kitsu.KitsuGetUserMangaListQuery
 import mihon.graphql.kitsu.KitsuSearchMangaByTitleQuery
 import mihon.graphql.kitsu.KitsuUpdateLibMangaMutation
 import mihon.graphql.kitsu.type.MangaSubtypeEnum
@@ -183,6 +185,24 @@ class KitsuApi(
             ) {
                 it.findMangaById?.toTrackSearch(trackerId)
             }
+    }
+
+    suspend fun getUserList(): List<TrackerListEntry> {
+        val entries = mutableListOf<TrackerListEntry>()
+        var after: String? = null
+        do {
+            val page = graphQlClient
+                .query(KitsuGetUserMangaListQuery(after = Optional.present(after)))
+                .execute()
+                .dataOrElse(
+                    errorLog = "Kitsu: Failed to get the user's list",
+                    default = { null },
+                ) { it.currentAccount?.profile?.library?.all }
+                ?: throw Exception("Failed to get the Kitsu list")
+            page.nodes.orEmpty().mapNotNullTo(entries) { node -> node?.toTrackerListEntry(trackerId) }
+            after = page.pageInfo.endCursor
+        } while (page.pageInfo.hasNextPage && after != null)
+        return entries
     }
 
     suspend fun login(username: String, password: String): KitsuOAuth {

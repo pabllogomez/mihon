@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.track.myanimelist.dto
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -11,6 +12,19 @@ data class MALSearchResult(
 @Serializable
 data class MALSearchResultNode(
     val node: MALManga,
+)
+
+@Serializable
+data class MALUserListResult(
+    val data: List<MALUserListNode>,
+    val paging: MALSearchPaging,
+)
+
+@Serializable
+data class MALUserListNode(
+    val node: MALManga,
+    @SerialName("list_status")
+    val listStatus: MALListItemStatus?,
 )
 
 @Serializable

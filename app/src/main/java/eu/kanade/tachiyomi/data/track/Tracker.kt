@@ -6,6 +6,7 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import eu.kanade.tachiyomi.data.track.model.TrackerListEntry
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,6 +53,9 @@ interface Tracker {
     suspend fun bind(track: Track, hasReadChapters: Boolean = false): Track
 
     suspend fun search(query: String): List<TrackSearch>
+
+    /** The series on the user's list, or null when this tracker can't list them. */
+    suspend fun getUserList(): List<TrackerListEntry>? = null
 
     /** Searches series without needing a login, best match first, for their names in other languages. */
     suspend fun searchTitles(query: String): List<TitleSearchResult> = emptyList()

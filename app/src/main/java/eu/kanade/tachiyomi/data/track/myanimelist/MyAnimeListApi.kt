@@ -4,12 +4,14 @@ import android.net.Uri
 import androidx.core.net.toUri
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import eu.kanade.tachiyomi.data.track.model.TrackerListEntry
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALListItem
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALListItemStatus
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALManga
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALOAuth
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALSearchResult
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALUser
+import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALUserListResult
 import eu.kanade.tachiyomi.network.DELETE
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.HttpException
@@ -189,6 +191,38 @@ class MyAnimeListApi(
         }
     }
 
+    suspend fun getUserList(): List<TrackerListEntry> {
+        val entries = mutableListOf<TrackerListEntry>()
+        var offset = 0
+        do {
+            val page = withContext(Dispatchers.IO) {
+                val url = "$BASE_API_URL/users/@me/mangalist".toUri().buildUpon()
+                    .appendQueryParameter("fields", "$SEARCH_FIELDS,alternative_titles,list_status")
+                    .appendQueryParameter("limit", USER_LIST_PAGE_SIZE.toString())
+                    .appendQueryParameter("offset", offset.toString())
+                    .appendQueryParameter("nsfw", "true")
+                    .build()
+                with(json) {
+                    authClient.newCall(GET(url.toString()))
+                        .awaitSuccess()
+                        .parseAs<MALUserListResult>()
+                }
+            }
+            page.data.mapNotNullTo(entries) { item ->
+                val listStatus = item.listStatus ?: return@mapNotNullTo null
+                val track = parseSearchItem(item.node)
+                parseMangaItem(listStatus, track)
+                val alternativeTitles = item.node.alternativeTitles
+                val titles = listOf(item.node.title) +
+                    listOfNotNull(alternativeTitles?.en, alternativeTitles?.ja) +
+                    alternativeTitles?.synonyms.orEmpty()
+                TrackerListEntry(track = track, titles = titles.filter { it.isNotBlank() }.distinct())
+            }
+            offset += USER_LIST_PAGE_SIZE
+        } while (!page.paging.next.isNullOrBlank())
+        return entries
+    }
+
     private suspend fun getListPage(offset: Int): MALSearchResult {
         return withContext(Dispatchers.IO) {
             val urlBuilder = "$BASE_API_URL/users/@me/mangalist".toUri().buildUpon()
@@ -275,6 +309,9 @@ class MyAnimeListApi(
             "id,title,synopsis,num_chapters,mean,main_picture,status,media_type,start_date,authors{first_name,last_name}"
 
         private const val LIST_PAGINATION_AMOUNT = 250
+
+        // The most the user list endpoint gives at once
+        private const val USER_LIST_PAGE_SIZE = 1000
 
         private var codeVerifier: String = ""
 

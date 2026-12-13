@@ -4,6 +4,7 @@ import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALUser
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import eu.kanade.tachiyomi.data.track.model.TrackerListEntry
 import eu.kanade.tachiyomi.util.lang.htmlDecode
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -11,6 +12,7 @@ import kotlinx.datetime.atStartOfDayIn
 import mihon.graphql.anilist.AniListGetCurrentUserQuery
 import mihon.graphql.anilist.AniListGetLibMangaQuery
 import mihon.graphql.anilist.AniListGetMangaDetailsQuery
+import mihon.graphql.anilist.AniListGetUserMangaListQuery
 import mihon.graphql.anilist.AniListSearchMangaQuery
 import mihon.graphql.anilist.fragment.MangaFragment
 import mihon.graphql.anilist.type.MediaListStatus
@@ -33,15 +35,8 @@ internal fun AniListGetLibMangaQuery.MediaList.toTrack(trackId: Long): Track {
         .toTrackSearch(trackId)
         .apply {
             library_id = mediaList.id.toLong()
-            status = when (mediaList.status) {
-                MediaListStatus.CURRENT -> Anilist.READING
-                MediaListStatus.COMPLETED -> Anilist.COMPLETED
-                MediaListStatus.PAUSED -> Anilist.ON_HOLD
-                MediaListStatus.DROPPED -> Anilist.DROPPED
-                MediaListStatus.PLANNING -> Anilist.PLAN_TO_READ
-                MediaListStatus.REPEATING -> Anilist.REREADING
-                else -> throw NotImplementedError("Unknown status: ${mediaList.status?.rawValue}")
-            }
+            status = mediaList.status?.toLocalStatus()
+                ?: throw NotImplementedError("Unknown status: ${mediaList.status?.rawValue}")
             score = mediaList.scoreRaw ?: 0.0
             last_chapter_read = mediaList.progress?.toDouble() ?: 0.0
 
@@ -67,6 +62,30 @@ internal fun AniListGetLibMangaQuery.MediaList.toTrack(trackId: Long): Track {
 
             private = mediaList.private ?: false
         }
+}
+
+internal fun AniListGetUserMangaListQuery.Entry.toTrackerListEntry(trackId: Long): TrackerListEntry? {
+    val entry = this
+    val media = entry.media ?: return null
+    val localStatus = entry.status?.toLocalStatus() ?: return null
+    val track = media.mangaFragment.toTrackSearch(trackId).apply {
+        library_id = entry.id.toLong()
+        status = localStatus
+        last_chapter_read = entry.progress?.toDouble() ?: 0.0
+    }
+    val mainTitles = listOfNotNull(media.title?.english, media.title?.romaji, media.title?.native)
+    val titles = (mainTitles + media.synonyms.orEmpty().filterNotNull()).distinct()
+    return TrackerListEntry(track = track, titles = titles.ifEmpty { listOf(track.title) })
+}
+
+private fun MediaListStatus.toLocalStatus(): Long? = when (this) {
+    MediaListStatus.CURRENT -> Anilist.READING
+    MediaListStatus.COMPLETED -> Anilist.COMPLETED
+    MediaListStatus.PAUSED -> Anilist.ON_HOLD
+    MediaListStatus.DROPPED -> Anilist.DROPPED
+    MediaListStatus.PLANNING -> Anilist.PLAN_TO_READ
+    MediaListStatus.REPEATING -> Anilist.REREADING
+    else -> null
 }
 
 internal fun AniListSearchMangaQuery.Medium.toTrackSearch(trackId: Long): TrackSearch {

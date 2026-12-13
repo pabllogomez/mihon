@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.data.track.mangaupdates.MangaUpdates.Companion.WISH_L
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MUContext
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MUCurrentUser
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MUListItem
+import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MUListSearchResult
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MULoginResponse
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MURating
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MURecord
@@ -218,6 +219,34 @@ class MangaUpdatesApi(
         }
     }
 
+    /** The series on the user's list with [listId], such as the reading list. */
+    suspend fun getListItems(listId: Long): List<MUListItem> {
+        val items = mutableListOf<MUListItem>()
+        var page = 1
+        do {
+            val body = buildJsonObject {
+                put("page", page)
+                put("perpage", LIST_PAGE_SIZE)
+            }
+            val results = withContext(Dispatchers.IO) {
+                with(json) {
+                    authClient.newCall(
+                        POST(
+                            url = "$BASE_URL/v1/lists/$listId/search",
+                            body = body.toString().toRequestBody(CONTENT_TYPE),
+                        ),
+                    )
+                        .awaitSuccess()
+                        .parseAs<MUListSearchResult>()
+                        .results
+                }
+            }
+            results.mapTo(items) { it.record }
+            page++
+        } while (results.size == LIST_PAGE_SIZE)
+        return items
+    }
+
     suspend fun getCurrentUser(): MUCurrentUser {
         return withContext(Dispatchers.IO) {
             with(json) {
@@ -232,5 +261,7 @@ class MangaUpdatesApi(
         private const val BASE_URL = "https://api.mangaupdates.com"
 
         private val CONTENT_TYPE = "application/json".toMediaType()
+
+        private const val LIST_PAGE_SIZE = 100
     }
 }

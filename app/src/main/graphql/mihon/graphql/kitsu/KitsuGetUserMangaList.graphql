@@ -1,0 +1,35 @@
+query KitsuGetUserMangaList(
+  $after: String,
+) {
+  currentAccount {
+    profile {
+      library {
+        all(
+          mediaType: MANGA,
+          first: 100,
+          after: $after,
+        ) {
+          nodes {
+            id
+            status
+            progress
+            media {
+              ... on Manga {
+                ...MangaFragment
+                titles {
+                  canonical
+                  original
+                  alternatives
+                }
+              }
+            }
+          }
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+        }
+      }
+    }
+  }
+}

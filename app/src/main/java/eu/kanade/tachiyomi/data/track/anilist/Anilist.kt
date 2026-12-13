@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.track.model.RelatedWork
 import eu.kanade.tachiyomi.data.track.model.RelatedWorks
 import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import eu.kanade.tachiyomi.data.track.model.TrackerListEntry
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
@@ -216,6 +217,8 @@ class Anilist(
 
         return api.search(query)
     }
+
+    override suspend fun getUserList(): List<TrackerListEntry> = api.getUserList(getUsername().toInt())
 
     override suspend fun searchTitles(query: String): List<TitleSearchResult> {
         return api.searchTitles(query)

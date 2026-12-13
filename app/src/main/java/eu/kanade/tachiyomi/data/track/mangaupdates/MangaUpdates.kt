@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MUListItem
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MURating
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import eu.kanade.tachiyomi.data.track.model.TrackerListEntry
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
@@ -96,6 +97,22 @@ class MangaUpdates(
             track.score = 0.0
             api.addSeriesToList(track, hasReadChapters)
             track
+        }
+    }
+
+    override suspend fun getUserList(): List<TrackerListEntry> {
+        return getStatusList().flatMap { listId ->
+            api.getListItems(listId).mapNotNull { item ->
+                val series = item.series ?: return@mapNotNull null
+                val seriesTitle = series.title ?: return@mapNotNull null
+                val track = TrackSearch.create(id).apply {
+                    remote_id = series.id ?: return@mapNotNull null
+                    title = seriesTitle
+                    tracking_url = series.url.orEmpty()
+                }
+                item.copyTo(track)
+                TrackerListEntry(track = track, titles = listOf(seriesTitle))
+            }
         }
     }
 

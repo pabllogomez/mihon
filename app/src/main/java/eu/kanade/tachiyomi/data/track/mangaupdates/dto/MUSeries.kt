@@ -6,4 +6,5 @@ import kotlinx.serialization.Serializable
 data class MUSeries(
     val id: Long? = null,
     val title: String? = null,
+    val url: String? = null,
 )

@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.track.model.RelatedWork
 import eu.kanade.tachiyomi.data.track.model.RelatedWorks
 import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import eu.kanade.tachiyomi.data.track.model.TrackerListEntry
 import eu.kanade.tachiyomi.network.dataOrElse
 import eu.kanade.tachiyomi.network.interceptor.rateLimit
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ import mihon.graphql.anilist.AniListDeleteMangaMutation
 import mihon.graphql.anilist.AniListGetCurrentUserQuery
 import mihon.graphql.anilist.AniListGetLibMangaQuery
 import mihon.graphql.anilist.AniListGetMangaDetailsQuery
+import mihon.graphql.anilist.AniListGetUserMangaListQuery
 import mihon.graphql.anilist.AniListRelatedWorksQuery
 import mihon.graphql.anilist.AniListSearchMangaQuery
 import mihon.graphql.anilist.AniListSearchMangaTitlesQuery
@@ -254,6 +256,27 @@ class AnilistApi(
                     ?.firstOrNull()
                     ?.toTrack(trackerId)
             }
+    }
+
+    suspend fun getUserList(userId: Int): List<TrackerListEntry> {
+        val entries = mutableListOf<TrackerListEntry>()
+        var chunk = 1
+        do {
+            val collection = graphQlClient
+                .query(AniListGetUserMangaListQuery(user_id = userId, chunk = chunk))
+                .execute()
+                .dataOrElse(
+                    errorLog = "AniList: Failed to get the user's list",
+                    default = { null },
+                ) { it.MediaListCollection }
+                ?: throw Exception("Failed to get the AniList list")
+            collection.lists.orEmpty()
+                .flatMap { list -> list?.entries.orEmpty() }
+                .mapNotNullTo(entries) { entry -> entry?.toTrackerListEntry(trackerId) }
+            chunk++
+        } while (collection.hasNextChunk == true)
+        // Custom lists repeat entries of the status lists
+        return entries.distinctBy { it.track.remote_id }
     }
 
     suspend fun getCurrentUser(): ALUser {
