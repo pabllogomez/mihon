@@ -3,7 +3,6 @@ package mihon.feature.openanimation
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
-import android.graphics.Paint
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -19,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.graphics.createBitmap
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
@@ -28,12 +26,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import mihon.feature.pagecurl.PageCurlRenderer
 import tachiyomi.domain.manga.model.Manga
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /**
  * Opens [manga] like a book over the reader: its cover grows as large as fits the screen, then its left edge lifts, bottom
@@ -86,14 +82,9 @@ fun BookOpenAnimation(
     }
 }
 
-/**
- * A page drawn as a mesh that curls around a cylinder rolling across it, tilted so the bottom corner leads. Where
- * the page has turned past edge on, its blank back shows instead of the cover.
- */
+/** The cover, mirrored once for [PageCurlRenderer], which wants it running from the spine on the right. */
 private class CurlingPage(private val cover: Bitmap) {
 
-    // Mirrored so the mesh can start at the spine: cells are drawn in order, and the turned part, nearer the free
-    // edge, must be drawn over the flat part it lies on
     private val mirroredCover = Bitmap.createBitmap(
         cover,
         0,
@@ -103,90 +94,29 @@ private class CurlingPage(private val cover: Bitmap) {
         Matrix().apply { setScale(-1f, 1f) },
         true,
     )
-    private val paper = createBitmap(2, 2).apply { eraseColor(android.graphics.Color.WHITE) }
-
-    private val vertices = FloatArray((MESH_COLUMNS + 1) * (MESH_ROWS + 1) * 2)
-    private val coverColors = IntArray((MESH_COLUMNS + 1) * (MESH_ROWS + 1))
-    private val paperColors = IntArray((MESH_COLUMNS + 1) * (MESH_ROWS + 1))
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val renderer = PageCurlRenderer()
 
     fun draw(canvas: Canvas, width: Float, height: Float, grow: Float, turn: Float) {
         // The whole cover, as large as fits the screen without stretching it
         val fit = min(width / cover.width, height / cover.height)
         val pageWidth = cover.width * fit
         val pageHeight = cover.height * fit
-        val pageLeft = (width - pageWidth) / 2f
-        val pageTop = (height - pageHeight) / 2f
 
         // The chapter shows through as the page leaves
         canvas.drawColor(android.graphics.Color.argb((255 * (1f - turn)).roundToInt(), 0, 0, 0))
-
-        val radius = CURL_RADIUS * pageWidth
-        val directionX = cos(CURL_TILT)
-        val directionY = -sin(CURL_TILT)
-        // The curl line rolls from the bottom left corner until the whole page is past the top right one
-        val start = -pageHeight * sin(CURL_TILT)
-        val end = pageWidth * cos(CURL_TILT) + radius * CURL_END_MARGIN
-        val curlLine = start + (end - start) * turn
-        val cameraDistance = CAMERA_DISTANCE * maxOf(width, height)
-        val scale = START_SCALE + (1f - START_SCALE) * grow
-
-        for (row in 0..MESH_ROWS) {
-            for (column in 0..MESH_COLUMNS) {
-                val index = row * (MESH_COLUMNS + 1) + column
-                // Measured from the page's top left corner
-                val flatX = pageWidth * (MESH_COLUMNS - column) / MESH_COLUMNS
-                val flatY = pageHeight * row / MESH_ROWS
-                val along = flatX * directionX + flatY * directionY
-                val peeled = curlLine - along
-
-                val angle: Float
-                val turnedAlong: Float
-                val depth: Float
-                when {
-                    peeled <= 0f -> {
-                        angle = 0f
-                        turnedAlong = along
-                        depth = 0f
-                    }
-                    peeled <= PI.toFloat() * radius -> {
-                        angle = peeled / radius
-                        turnedAlong = curlLine - radius * sin(angle)
-                        depth = radius * (1f - cos(angle))
-                    }
-                    else -> {
-                        angle = PI.toFloat()
-                        turnedAlong = curlLine + (peeled - PI.toFloat() * radius)
-                        depth = 2f * radius
-                    }
-                }
-                val x = pageLeft + flatX + (turnedAlong - along) * directionX
-                val y = pageTop + flatY + (turnedAlong - along) * directionY
-                val perspective = cameraDistance / (cameraDistance - depth) * scale
-                vertices[index * 2] = width / 2f + (x - width / 2f) * perspective
-                vertices[index * 2 + 1] = height / 2f + (y - height / 2f) * perspective
-
-                // Lit from the front, so the bend darkens as it turns from the light
-                val bend = sin(angle)
-                coverColors[index] = shaded(android.graphics.Color.WHITE, 1f - COVER_SHADE * bend)
-                // Transparent where the cover faces the viewer, so the paper only covers the turned part
-                val facesAway = angle > PI.toFloat() / 2f
-                paperColors[index] = if (facesAway) shaded(PAPER_COLOR, 1f - PAPER_SHADE * bend) else 0
-            }
-        }
-
-        paint.alpha = (min(1f, grow / FADE_IN_FRACTION) * 255).roundToInt()
-        canvas.drawBitmapMesh(mirroredCover, MESH_COLUMNS, MESH_ROWS, vertices, 0, coverColors, 0, paint)
-        canvas.drawBitmapMesh(paper, MESH_COLUMNS, MESH_ROWS, vertices, 0, paperColors, 0, paint)
-    }
-
-    private fun shaded(color: Int, light: Float): Int {
-        val factor = light.coerceIn(0f, 1f)
-        return android.graphics.Color.argb(
-            255,
-            (android.graphics.Color.red(color) * factor).roundToInt(),
-            (android.graphics.Color.green(color) * factor).roundToInt(),
-            (android.graphics.Color.blue(color) * factor).roundToInt(),
+        renderer.draw(
+            canvas = canvas,
+            canvasWidth = width,
+            canvasHeight = height,
+            texture = mirroredCover,
+            spineOnRight = true,
+            pageLeft = (width - pageWidth) / 2f,
+            pageTop = (height - pageHeight) / 2f,
+            pageWidth = pageWidth,
+            pageHeight = pageHeight,
+            turn = turn,
+            scale = START_SCALE + (1f - START_SCALE) * grow,
+            alpha = min(1f, grow / FADE_IN_FRACTION),
         )
     }
 }
@@ -200,13 +130,3 @@ private const val TURN_MILLIS = 1300
 private const val TURN_START_FRACTION = 0.8f
 private const val START_SCALE = 0.55f
 private const val FADE_IN_FRACTION = 0.3f
-
-private const val MESH_COLUMNS = 24
-private const val MESH_ROWS = 40
-private const val CURL_RADIUS = 0.16f
-private val CURL_TILT = (18 * PI / 180).toFloat()
-private const val CURL_END_MARGIN = 1.2f
-private const val CAMERA_DISTANCE = 1.6f
-private const val COVER_SHADE = 0.4f
-private const val PAPER_SHADE = 0.3f
-private const val PAPER_COLOR = 0xFFF3EFE6.toInt()
