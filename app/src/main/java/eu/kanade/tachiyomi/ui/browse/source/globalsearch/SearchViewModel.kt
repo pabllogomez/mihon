@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SChapter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import mihon.domain.manga.interactor.SeriesTitleMatch
 import mihon.domain.manga.model.toDomainManga
@@ -35,6 +37,7 @@ import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
+import kotlin.time.Duration.Companion.seconds
 
 abstract class SearchViewModel(
     initialState: State = State(),
@@ -57,6 +60,9 @@ abstract class SearchViewModel(
     }
 
     private val coroutineDispatcher = Dispatchers.IO.limitedParallelism(5)
+
+    // Separate from the searches, so counting doesn't wait for every search to be done
+    private val countDispatcher = Dispatchers.IO.limitedParallelism(5)
     private var searchJob: Job? = null
 
     private val enabledLanguages = sourcePreferences.enabledLanguages.get()
@@ -250,7 +256,7 @@ abstract class SearchViewModel(
                                 .let { networkToLocalManga(it) }
                             found += newManga
                             if (isActive) {
-                                updateItem(source, SearchItemResult.Success(found.toList()))
+                                updateItem(source, SearchItemResult.Success(found.toList(), isComplete = false))
                             }
                         } catch (e: Exception) {
                             if (firstError == null) firstError = e
@@ -266,8 +272,9 @@ abstract class SearchViewModel(
                         updateItem(source, result)
                     }
 
-                    val closest = SeriesTitleMatch.closest(found, titles) { it.title } ?: return@async
-                    val chapterCount = countChapters(source, closest) ?: return@async
+                    if (found.isEmpty()) return@async
+                    val closest = SeriesTitleMatch.closest(found, titles) { it.title }
+                    val chapterCount = closest?.let { countChapters(source, it) }
                     if (isActive) {
                         updateItem(source, SearchItemResult.Success(found.toList(), chapterCount))
                     }
@@ -284,11 +291,16 @@ abstract class SearchViewModel(
 
     private suspend fun countChapters(source: Source, manga: Manga): Int? {
         return try {
-            withContext(coroutineDispatcher) {
-                source.getMangaUpdate(manga.toSManga(), emptyList(), fetchDetails = false, fetchChapters = true)
-                    .chapters
-                    .distinctChapterCount(manga.title)
+            // A slow source would hold back ordering the results, which waits for every count
+            withTimeoutOrNull(CHAPTER_COUNT_TIMEOUT) {
+                withContext(countDispatcher) {
+                    source.getMangaUpdate(manga.toSManga(), emptyList(), fetchDetails = false, fetchChapters = true)
+                        .chapters
+                        .distinctChapterCount(manga.title)
+                }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.WARN, e) { "Couldn't count the chapters of ${manga.title} in ${source.name}" }
             null
@@ -361,7 +373,9 @@ abstract class SearchViewModel(
         /** Whether results are ordered by how many chapters they have, which happens once every source is done. */
         val rankedByChapterCount: Boolean = false,
     ) {
-        val progress: Int = items.count { it.value !is SearchItemResult.Loading }
+        val progress: Int = items.count { (_, result) ->
+            result !is SearchItemResult.Loading && (result as? SearchItemResult.Success)?.isComplete != false
+        }
         val total: Int = items.size
         val filteredItems = items.filter { (_, result) -> result.isVisible(onlyShowHasResults) }
     }
@@ -388,6 +402,8 @@ sealed interface SearchItemResult {
         val result: List<Manga>,
         /** Chapters of the result that best matches the searched titles, once they're fetched. */
         val chapterCount: Int? = null,
+        /** False while more titles are searched or the chapters are counted. */
+        val isComplete: Boolean = true,
     ) : SearchItemResult {
         val isEmpty: Boolean
             get() = result.isEmpty()
@@ -397,3 +413,5 @@ sealed interface SearchItemResult {
         return !onlyShowHasResults || (this is Success && !this.isEmpty)
     }
 }
+
+private val CHAPTER_COUNT_TIMEOUT = 10.seconds
