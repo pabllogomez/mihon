@@ -90,6 +90,7 @@ import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.NavigatorDisplay
 import mihon.core.navigation.rememberNavigator
+import mihon.domain.track.interactor.SearchTrackerByAllTitles
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.Delete
 import tachiyomi.core.common.i18n.stringResource
@@ -809,6 +810,7 @@ class TrackerSearchViewModel(
     @Assisted private val trackerId: Long,
     @AppCoroutineScope private val appScope: CoroutineScope,
     trackerManager: TrackerManager,
+    private val searchTrackerByAllTitles: SearchTrackerByAllTitles,
 ) : ViewModel() {
 
     val state: StateFlow<TrackerSearchViewModel.State>
@@ -841,25 +843,20 @@ class TrackerSearchViewModel(
 
     fun trackingSearch(query: String) {
         searchJob?.cancel()
-        searchJob = viewModelScope.launch {
+        searchJob = viewModelScope.launch(Dispatchers.IO) {
             // To show loading state
             state.update { it.copy(queryResult = null, selected = null) }
 
-            val result = withContext(Dispatchers.IO) {
-                try {
-                    val results = tracker.search(query).distinctBy { it.remote_id }
-                    Result.success(results)
-                } catch (e: Throwable) {
-                    if (e is CancellationException) throw e
-                    Result.failure(e)
+            searchTrackerByAllTitles.search(tracker, query)
+                .catch { e -> state.update { it.copy(queryResult = Result.failure(e)) } }
+                .collect { results ->
+                    state.update { oldState ->
+                        oldState.copy(
+                            queryResult = Result.success(results),
+                            selected = oldState.selected ?: results.find { it.tracking_url == currentUrl },
+                        )
+                    }
                 }
-            }
-            state.update { oldState ->
-                oldState.copy(
-                    queryResult = result,
-                    selected = result.getOrNull()?.find { it.tracking_url == currentUrl },
-                )
-            }
         }
     }
 
