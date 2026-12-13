@@ -72,12 +72,24 @@ fun GlobalSearchToolbar(
                         .fillMaxWidth(),
                 )
             } else if (progress in 1..<total) {
-                LinearProgressIndicator(
-                    progress = { progress / total.toFloat() },
+                val fraction = progress / total.toFloat()
+                Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth(),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LinearProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "${(fraction * 100).toInt()}%",
+                        modifier = Modifier.padding(end = MaterialTheme.padding.small),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
             }
         }
 

@@ -16,6 +16,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Improved
 - Global search puts the source with the most chapters first once every source is searched, counting a chapter offered by several groups once ([@pabllogomez](https://github.com/pabllogomez))
   - Mark the sources with the most chapters ([@pabllogomez](https://github.com/pabllogomez))
+- Show the global search progress as a percentage ([@pabllogomez](https://github.com/pabllogomez))
 
 ## [v0.22.0] - 2026-12-11
 ### Added
