@@ -1248,4 +1248,8 @@
     <string name="pref_open_animation_summary">When you open a chapter, the cover grows to fit the screen and turns like a page</string>
     <string name="fork_feature_open_animation_title">Open entries like a book</string>
     <string name="fork_feature_open_animation_how">Turn on Settings › Appearance › “Opening animation”. Opening a chapter then makes the whole cover grow to fit the screen and turn over to the right like a bending page, uncovering the chapter.</string>
+    <string name="pref_page_curl">Turn pages like paper</string>
+    <string name="pref_page_curl_summary">Pages bend over as they turn, following your finger, instead of sliding. Left to right and right to left reading only</string>
+    <string name="fork_feature_page_curl_title">Turn pages like paper</string>
+    <string name="fork_feature_page_curl_how">Turn on Settings › Reader › “Turn pages like paper”, or check it in the reader’s settings. In left to right and right to left reading, pages then bend over as they turn, following your finger, the same way the cover turns when a chapter opens. Tapping to turn shows it too while page transitions are on.</string>
 </resources>

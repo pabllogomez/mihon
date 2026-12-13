@@ -1,10 +1,16 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.pager
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.ColorFilter
+import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -12,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidColorFilter
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.animation.doOnEnd
 import androidx.core.view.children
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
@@ -30,9 +37,12 @@ import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
 import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelInput
 import eu.kanade.tachiyomi.ui.reader.viewer.position
+import eu.kanade.tachiyomi.util.system.readerBackgroundColor
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import mihon.feature.pagecurl.PagerPageCurl
 import tachiyomi.core.common.util.system.logcat
 import kotlin.math.min
 
@@ -93,7 +103,22 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         getPageHolder(page)?.onPageSelected(forward)
     }
 
+    /** Turns the pages like paper when that's on; vertical pages have no spine to turn around. */
+    private val pageCurl = if (this is VerticalPagerViewer) {
+        null
+    } else {
+        PagerPageCurl(spineOnRight = this is R2LPagerViewer) { activity.readerBackgroundColor(general.theme) }
+    }
+
+    private var isPageCurlOn = false
+
+    private var pageTurnAnimator: ValueAnimator? = null
+
     private val pagerListener = object : ViewPager.SimpleOnPageChangeListener() {
+        override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
+            if (positionOffset == 0f) pageCurl?.onSettled()
+        }
+
         override fun onPageSelected(position: Int) {
             if (!activity.isScrollingThroughPages) {
                 activity.hideMenu()
@@ -155,10 +180,26 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
                 refreshAdapter()
             }
         }
+        if (pageCurl != null) {
+            scope.launch {
+                settingsViewModel.preferences.pageCurl.changes().collect { enabled -> setPageCurl(pageCurl, enabled) }
+            }
+        }
+    }
+
+    private fun setPageCurl(pageCurl: PagerPageCurl, enabled: Boolean) {
+        isPageCurlOn = enabled
+        if (enabled) {
+            pager.setPageTransformer(false, pageCurl, View.LAYER_TYPE_NONE)
+        } else {
+            pager.setPageTransformer(false, null, View.LAYER_TYPE_NONE)
+            pageCurl.reset(pager.children)
+        }
     }
 
     override fun destroy() {
         super.destroy()
+        pageTurnAnimator?.cancel()
         scope.cancel()
     }
 
@@ -180,10 +221,15 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             // The pager keeps every page it holds as a child.
             pager.children.filterIsInstance<PagerPageHolder>().forEach { it.pageColorFilter = pageFilter }
         }
-        AndroidView(
-            factory = { context -> DisallowInterceptBarrier(context).apply { addView(pager) } },
-            modifier = modifier.mouseWheelInput(this),
-        )
+        Box(modifier = modifier.mouseWheelInput(this)) {
+            AndroidView(
+                factory = { context -> DisallowInterceptBarrier(context).apply { addView(pager) } },
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (pageCurl != null) {
+                Canvas(modifier = Modifier.fillMaxSize()) { pageCurl.draw(this) }
+            }
+        }
     }
 
     override fun zoomBy(factor: Float, focus: Offset) {
@@ -270,7 +316,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             if (holder != null && paged.navigateToPan && holder.canPanRight()) {
                 holder.panRight()
             } else {
-                pager.setCurrentItem(pager.currentItem + 1, general.usePageTransitions)
+                turnTo(pager.currentItem + 1)
             }
         }
     }
@@ -284,8 +330,30 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             if (holder != null && paged.navigateToPan && holder.canPanLeft()) {
                 holder.panLeft()
             } else {
-                pager.setCurrentItem(pager.currentItem - 1, general.usePageTransitions)
+                turnTo(pager.currentItem - 1)
             }
+        }
+    }
+
+    private fun turnTo(item: Int) {
+        if (pager.isFakeDragging) return
+        if (!isPageCurlOn || !general.usePageTransitions || !pager.beginFakeDrag()) {
+            pager.setCurrentItem(item, general.usePageTransitions)
+            return
+        }
+        // Dragged by hand, slower than the pager would scroll, so the page can be seen bending over
+        val distance = if (item > pager.currentItem) -pager.width.toFloat() else pager.width.toFloat()
+        var dragged = 0f
+        pageTurnAnimator = ValueAnimator.ofFloat(0f, distance).apply {
+            duration = PAGE_TURN_MILLIS
+            interpolator = PathInterpolator(0.42f, 0f, 0.3f, 1f)
+            addUpdateListener { animator ->
+                val target = animator.animatedValue as Float
+                if (pager.isFakeDragging) pager.fakeDragBy(target - dragged)
+                dragged = target
+            }
+            doOnEnd { if (pager.isFakeDragging) pager.endFakeDrag() }
+            start()
         }
     }
 
@@ -320,3 +388,5 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
 private class DisallowInterceptBarrier(context: Context) : FrameLayout(context) {
     override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
 }
+
+private const val PAGE_TURN_MILLIS = 650L

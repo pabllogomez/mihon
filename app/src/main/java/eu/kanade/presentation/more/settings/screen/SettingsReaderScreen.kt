@@ -218,6 +218,11 @@ data object SettingsReaderScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pager_viewer),
             preferenceItems = listOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.pageCurl,
+                    title = stringResource(MR.strings.pref_page_curl),
+                    subtitle = stringResource(MR.strings.pref_page_curl_summary),
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = navModePref,
                     entries = ReaderPreferences.TapZones

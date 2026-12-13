@@ -1067,4 +1067,8 @@
     <string name="pref_open_animation_summary">Ao abrir um capítulo, a capa cresce até caber na tela e vira como uma página</string>
     <string name="fork_feature_open_animation_title">Abrir as obras como um livro</string>
     <string name="fork_feature_open_animation_how">Ligue Configurações › Aparência › “Animação ao abrir”. Ao abrir um capítulo, a capa inteira cresce até caber na tela e vira para a direita como uma página que se dobra, mostrando o capítulo.</string>
+    <string name="pref_page_curl">Virar páginas como papel</string>
+    <string name="pref_page_curl_summary">As páginas se dobram ao virar, acompanhando o dedo, em vez de deslizar. Só na leitura da esquerda para a direita e da direita para a esquerda</string>
+    <string name="fork_feature_page_curl_title">Virar as páginas como papel</string>
+    <string name="fork_feature_page_curl_how">Ligue Configurações › Leitor › “Virar páginas como papel”, ou marque nas configurações do leitor. Na leitura da esquerda para a direita e da direita para a esquerda, as páginas passam a se dobrar ao virar, acompanhando o dedo, do mesmo jeito que a capa vira ao abrir um capítulo. Tocar para virar também mostra o efeito, se as transições de página estiverem ligadas.</string>
 </resources>
