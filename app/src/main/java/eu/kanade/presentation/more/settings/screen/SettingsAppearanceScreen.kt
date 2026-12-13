@@ -155,6 +155,11 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     preference = uiPreferences.imagesInDescription,
                     title = stringResource(MR.strings.pref_display_images_description),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.openAnimation,
+                    title = stringResource(MR.strings.pref_open_animation),
+                    subtitle = stringResource(MR.strings.pref_open_animation_summary),
+                ),
             ),
         )
     }

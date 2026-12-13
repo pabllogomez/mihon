@@ -1244,4 +1244,8 @@
     <string name="track_library_tracked">tracked</string>
     <string name="fork_feature_track_library_title">Track the whole library at once</string>
     <string name="fork_feature_track_library_how">In Browse › Migrate, tap “Track library” to see the entries that aren’t on your trackers yet. Choose the trackers, tap “Find on trackers” to look for each entry by all of its names, check the matches and tap “Track” to add them all. Secret entries are left out.</string>
+    <string name="pref_open_animation">Opening animation</string>
+    <string name="pref_open_animation_summary">When you open an entry, its cover grows to fill the screen and turns like a page</string>
+    <string name="fork_feature_open_animation_title">Open entries like a book</string>
+    <string name="fork_feature_open_animation_how">Turn on Settings › Appearance › “Opening animation”. Tapping a cover then makes it grow to fill the screen and turn like a page, from right to left, into the entry.</string>
 </resources>

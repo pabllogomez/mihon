@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Added
+- Optional opening animation: the tapped cover grows to fill the screen and turns like a page into the entry ([@pabllogomez](https://github.com/pabllogomez))
 - Track every library entry that isn't on your trackers yet at once, from Browse › Migrate ([@pabllogomez](https://github.com/pabllogomez))
 ### Improved
 - Searching a tracker also searches the series' other names, as global search does, with the closest results first ([@pabllogomez](https://github.com/pabllogomez))
