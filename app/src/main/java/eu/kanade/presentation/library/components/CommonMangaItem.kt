@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.manga.components.MangaCover
-import mihon.feature.openanimation.rememberOpenAnimationSource
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
@@ -81,13 +80,9 @@ fun MangaCompactGridItem(
     coverBadgeStart: @Composable (RowScope.() -> Unit)? = null,
     coverBadgeEnd: @Composable (RowScope.() -> Unit)? = null,
 ) {
-    val openAnimationSource = rememberOpenAnimationSource(coverData)
     GridItemSelectable(
         isSelected = isSelected,
-        onClick = {
-            openAnimationSource.onTap()
-            onClick()
-        },
+        onClick = onClick,
         onLongClick = onLongClick,
     ) {
         MangaGridCover(
@@ -95,8 +90,7 @@ fun MangaCompactGridItem(
                 MangaCover.Book(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha)
-                        .then(openAnimationSource.modifier),
+                        .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
                 )
             },
@@ -192,13 +186,9 @@ fun MangaComfortableGridItem(
     coverBadgeEnd: (@Composable RowScope.() -> Unit)? = null,
     onClickContinueReading: (() -> Unit)? = null,
 ) {
-    val openAnimationSource = rememberOpenAnimationSource(coverData)
     GridItemSelectable(
         isSelected = isSelected,
-        onClick = {
-            openAnimationSource.onTap()
-            onClick()
-        },
+        onClick = onClick,
         onLongClick = onLongClick,
     ) {
         Column {
@@ -207,8 +197,7 @@ fun MangaComfortableGridItem(
                     MangaCover.Book(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha)
-                            .then(openAnimationSource.modifier),
+                            .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
                     )
                 },
@@ -350,16 +339,12 @@ fun MangaListItem(
     coverAlpha: Float = 1f,
     onClickContinueReading: (() -> Unit)? = null,
 ) {
-    val openAnimationSource = rememberOpenAnimationSource(coverData)
     Row(
         modifier = Modifier
             .selectedBackground(isSelected)
             .height(56.dp)
             .combinedClickable(
-                onClick = {
-                    openAnimationSource.onTap()
-                    onClick()
-                },
+                onClick = onClick,
                 onLongClick = onLongClick,
             )
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -368,8 +353,7 @@ fun MangaListItem(
         MangaCover.Square(
             modifier = Modifier
                 .fillMaxHeight()
-                .alpha(coverAlpha)
-                .then(openAnimationSource.modifier),
+                .alpha(coverAlpha),
             data = coverData,
         )
         Text(

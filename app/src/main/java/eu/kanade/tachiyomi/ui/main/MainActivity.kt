@@ -74,7 +74,6 @@ import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorat
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.interactor.GetIncognitoState
-import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.AppStateBanners
 import eu.kanade.presentation.components.DownloadedOnlyBannerBackgroundColor
@@ -134,9 +133,6 @@ import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
 import mihon.core.navigation.rememberTwoPaneSettingsSceneStrategy
 import mihon.data.cache.ChapterCache
 import mihon.domain.database.repository.DatabaseRepository
-import mihon.feature.openanimation.LocalOpenAnimationState
-import mihon.feature.openanimation.OpenAnimationOverlay
-import mihon.feature.openanimation.OpenAnimationState
 import mihon.feature.secretarea.SecretArea
 import mihon.feature.secretarea.SecureScreenForSecretEntries
 import mihon.feature.secretarea.shownMangaIds
@@ -184,8 +180,6 @@ class MainActivity : BaseActivity() {
     @Inject private lateinit var extensionManager: ExtensionManager
 
     @Inject private lateinit var secretArea: SecretArea
-
-    @Inject private lateinit var uiPreferences: UiPreferences
 
     // To be checked by splash screen. If true then splash screen will be removed.
     var ready = false
@@ -274,13 +268,9 @@ class MainActivity : BaseActivity() {
                 resultEventBus = resultEventBus,
             )
 
-            val openAnimationState = remember { OpenAnimationState() }
-            val openAnimationEnabled by uiPreferences.openAnimation.collectAsState()
-
             CompositionLocalProvider(
                 LocalNavigator provides navigator,
                 LocalAssistContentManager provides assistContentManager,
-                LocalOpenAnimationState provides openAnimationState.takeIf { openAnimationEnabled },
             ) {
                 LaunchedEffect(navigator) {
                     this@MainActivity.navigator = navigator
@@ -311,9 +301,6 @@ class MainActivity : BaseActivity() {
                 )
 
                 val currentRoute = navigator.current
-                LaunchedEffect(currentRoute) {
-                    openAnimationState.onScreenChanged(isEntryOpened = currentRoute is MangaRoute)
-                }
                 LaunchedEffect(currentRoute) {
                     (currentRoute as? BrowseSourceRoute)?.sourceId
                         .let(getIncognitoState::subscribe)
@@ -354,8 +341,6 @@ class MainActivity : BaseActivity() {
                                 .padding(contentPadding)
                                 .consumeWindowInsets(contentPadding),
                         )
-
-                        OpenAnimationOverlay(openAnimationState)
 
                         // Draw navigation bar scrim when needed
                         if (remember { isNavigationBarNeedsScrim() }) {

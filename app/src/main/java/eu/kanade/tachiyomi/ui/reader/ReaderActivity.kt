@@ -71,6 +71,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.ReaderContentOverlay
@@ -126,6 +127,7 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
+import mihon.feature.openanimation.BookOpenAnimation
 import mihon.feature.secretarea.SecretArea
 import mihon.feature.secretarea.SecureScreenForSecretEntries
 import tachiyomi.core.common.Constants
@@ -156,6 +158,8 @@ class ReaderActivity : BaseActivity() {
     @Inject private lateinit var preferences: BasePreferences
 
     @Inject private lateinit var secretArea: SecretArea
+
+    @Inject private lateinit var uiPreferences: UiPreferences
 
     val viewModel by viewModels<ReaderViewModel> { graph.viewModelFactory }
     val settingsViewModel by viewModels<ReaderSettingsViewModel> {
@@ -193,15 +197,16 @@ class ReaderActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         graph.inject(this)
         registerSecureActivity(this)
+        // Only when the reader is opened, not when it's recreated
+        val playOpenAnimation = savedInstanceState == null && uiPreferences.openAnimation.get()
+        // The opening animation is the transition itself
+        val enterAnimation = if (playOpenAnimation) 0 else R.anim.shared_axis_x_push_enter
+        val exitAnimation = if (playOpenAnimation) 0 else R.anim.shared_axis_x_push_exit
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            overrideActivityTransition(
-                OVERRIDE_TRANSITION_OPEN,
-                R.anim.shared_axis_x_push_enter,
-                R.anim.shared_axis_x_push_exit,
-            )
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, enterAnimation, exitAnimation)
         } else {
             @Suppress("DEPRECATION")
-            overridePendingTransition(R.anim.shared_axis_x_push_enter, R.anim.shared_axis_x_push_exit)
+            overridePendingTransition(enterAnimation, exitAnimation)
         }
 
         enableEdgeToEdge()
@@ -222,6 +227,7 @@ class ReaderActivity : BaseActivity() {
 
         setComposeContent {
             val state by viewModel.state.collectAsState()
+            var showOpenAnimation by remember { mutableStateOf(playOpenAnimation) }
             SecureScreenForSecretEntries(secretArea = secretArea, mangaIds = listOfNotNull(state.manga?.id))
             val general by settingsViewModel.general.collectAsState()
             val showPageNumber by readerPreferences.showPageNumber.collectAsState()
@@ -322,6 +328,10 @@ class ReaderActivity : BaseActivity() {
                 ReaderNavigationOverlay(state = navigationOverlayState)
 
                 AppBars(state = state)
+            }
+
+            if (showOpenAnimation) {
+                BookOpenAnimation(manga = state.manga, onFinished = { showOpenAnimation = false })
             }
 
             if (state.isLoadingAdjacentChapter) {

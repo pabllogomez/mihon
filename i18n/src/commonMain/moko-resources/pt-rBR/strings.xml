@@ -1064,7 +1064,7 @@
     <string name="fork_feature_track_library_title">Monitorar a biblioteca inteira de uma vez</string>
     <string name="fork_feature_track_library_how">Em Navegar › Migrar, toque em “Monitorar a biblioteca” para ver as obras que ainda não estão nos seus monitoramentos. Escolha os monitoramentos, toque em “Buscar nos monitoramentos” para procurar cada obra por todos os seus nomes, confira o que foi encontrado e toque em “Monitorar” para adicionar todas. As obras secretas ficam de fora.</string>
     <string name="pref_open_animation">Animação ao abrir</string>
-    <string name="pref_open_animation_summary">Ao abrir uma obra, a capa cresce até ocupar a tela e vira como uma página</string>
+    <string name="pref_open_animation_summary">Ao abrir um capítulo, a capa cresce até ocupar a tela e vira como uma página</string>
     <string name="fork_feature_open_animation_title">Abrir as obras como um livro</string>
-    <string name="fork_feature_open_animation_how">Ligue Configurações › Aparência › “Animação ao abrir”. Ao tocar numa capa, ela cresce até ocupar a tela e vira como uma página, da direita para a esquerda, mostrando a obra.</string>
+    <string name="fork_feature_open_animation_how">Ligue Configurações › Aparência › “Animação ao abrir”. Ao abrir um capítulo, a capa cresce até ocupar a tela e vira para a direita como uma página que se dobra, mostrando o capítulo.</string>
 </resources>
