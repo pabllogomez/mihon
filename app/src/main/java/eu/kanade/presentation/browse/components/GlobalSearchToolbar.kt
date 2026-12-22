@@ -108,6 +108,26 @@ fun GlobalSearchToolbar(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (onClickAniList != null) {
+                FilterChip(
+                    selected = false,
+                    onClick = onClickAniList,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Explore,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(FilterChipDefaults.IconSize),
+                        )
+                    },
+                    label = {
+                        Text(text = stringResource(MR.strings.anilist_browse_button))
+                    },
+                )
+
+                VerticalDivider(modifier = Modifier.height(FilterChipDefaults.Height))
+            }
+
             // TODO: make this UX better; it only applies when triggering a new search
             if (!hideSourceFilter) {
                 FilterChip(
@@ -190,24 +210,6 @@ fun GlobalSearchToolbar(
                     },
                     label = {
                         Text(text = stringResource(MR.strings.genre_search_chip))
-                    },
-                )
-            }
-
-            if (onClickAniList != null) {
-                FilterChip(
-                    selected = false,
-                    onClick = onClickAniList,
-                    leadingIcon = {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.Explore,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(FilterChipDefaults.IconSize),
-                        )
-                    },
-                    label = {
-                        Text(text = stringResource(MR.strings.anilist_browse_button))
                     },
                 )
             }
