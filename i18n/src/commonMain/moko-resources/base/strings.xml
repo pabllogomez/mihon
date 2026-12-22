@@ -1252,6 +1252,10 @@
     <string name="pref_page_curl_summary">Pages bend over as they turn, following your finger, instead of sliding. Left to right and right to left reading only</string>
     <string name="fork_feature_page_curl_title">Turn pages like paper</string>
     <string name="fork_feature_page_curl_how">Turn on Settings › Reader › “Turn pages like paper”, or check it in the reader’s settings. In left to right and right to left reading, pages then bend over as they turn, following your finger, the same way the cover turns when a chapter opens. Tapping to turn shows it too while page transitions are on.</string>
+    <string name="fork_feature_author_search_title">Find an author’s works</string>
+    <string name="fork_feature_author_search_how">On an entry, tap the author’s name. Global search then only asks the sources that can look up an author, by their author filter, so what comes back are that author’s works. Sources that can’t are left out before the search starts.</string>
+    <string name="author_search_checking">Finding the sources that can look up %s…</string>
+    <string name="author_search_no_sources">None of these sources can look up an author. Try “All” sources.</string>
     <string name="cloudflare_challenge_title">Site check</string>
     <string name="cloudflare_challenge_hint">This site wants to make sure you’re a person. Tick the box below, and this screen closes by itself once you’re through.</string>
     <string name="cloudflare_challenges_done">Sites checked. Update your library again to get their chapters.</string>

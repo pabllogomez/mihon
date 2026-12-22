@@ -145,6 +145,10 @@
         <item quantity="many">%1$d atualizações falharam</item>
         <item quantity="other">%1$d atualizações falharam</item>
     </plurals>
+    <plurals name="author_search_searching">
+        <item quantity="one">Obras de %1$s, na %2$d fonte que busca por autor</item>
+        <item quantity="other">Obras de %1$s, nas %2$d fontes que buscam por autor</item>
+    </plurals>
     <plurals name="notification_cloudflare_challenges">
         <item quantity="one">%1$d site precisa de verificação</item>
         <item quantity="other">%1$d sites precisam de verificação</item>

@@ -104,6 +104,7 @@ fun MangaScreen(
     onRefresh: () -> Unit,
     onContinueReading: () -> Unit,
     onSearch: (query: String, global: Boolean) -> Unit,
+    onSearchAuthor: (String) -> Unit,
     onRelatedWorksClicked: (RelatedWorksKind) -> Unit,
 
     // For cover dialog
@@ -163,6 +164,7 @@ fun MangaScreen(
             onRefresh = onRefresh,
             onContinueReading = onContinueReading,
             onSearch = onSearch,
+            onSearchAuthor = onSearchAuthor,
             onRelatedWorksClicked = onRelatedWorksClicked,
             onCoverClicked = onCoverClicked,
             onShareClicked = onShareClicked,
@@ -205,6 +207,7 @@ fun MangaScreen(
             onRefresh = onRefresh,
             onContinueReading = onContinueReading,
             onSearch = onSearch,
+            onSearchAuthor = onSearchAuthor,
             onRelatedWorksClicked = onRelatedWorksClicked,
             onCoverClicked = onCoverClicked,
             onShareClicked = onShareClicked,
@@ -253,6 +256,7 @@ private fun MangaScreenSmallImpl(
     onRefresh: () -> Unit,
     onContinueReading: () -> Unit,
     onSearch: (query: String, global: Boolean) -> Unit,
+    onSearchAuthor: (String) -> Unit,
     onRelatedWorksClicked: (RelatedWorksKind) -> Unit,
 
     // For cover dialog
@@ -402,6 +406,7 @@ private fun MangaScreenSmallImpl(
                             isStubSource = remember { state.source is StubSource },
                             onCoverClick = onCoverClicked,
                             doSearch = onSearch,
+                            onSearchAuthor = onSearchAuthor,
                             onRelatedWorks = onRelatedWorksClicked,
                         )
                     }
@@ -498,6 +503,7 @@ fun MangaScreenLargeImpl(
     onRefresh: () -> Unit,
     onContinueReading: () -> Unit,
     onSearch: (query: String, global: Boolean) -> Unit,
+    onSearchAuthor: (String) -> Unit,
     onRelatedWorksClicked: (RelatedWorksKind) -> Unit,
 
     // For cover dialog
@@ -639,6 +645,7 @@ fun MangaScreenLargeImpl(
                             isStubSource = remember { state.source is StubSource },
                             onCoverClick = onCoverClicked,
                             doSearch = onSearch,
+                            onSearchAuthor = onSearchAuthor,
                             onRelatedWorks = onRelatedWorksClicked,
                         )
                         MangaActionRow(

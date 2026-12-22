@@ -38,6 +38,8 @@ data class GlobalSearchRoute(
     val extensionFilter: String? = null,
     /** The series' names to search with right away, instead of looking them up. */
     val searchTitles: List<String> = emptyList(),
+    /** Searches only the sources that can look up an author, for the works of the one named by the query. */
+    val byAuthor: Boolean = false,
 ) : NavKey
 
 @Serializable

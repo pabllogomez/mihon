@@ -69,6 +69,7 @@ fun GlobalSearchScreen(
                 scrollBehavior = scrollBehavior,
                 genres = state.genres,
                 onClickGenres = onClickGenres,
+                author = state.author,
             )
         },
     ) { paddingValues ->

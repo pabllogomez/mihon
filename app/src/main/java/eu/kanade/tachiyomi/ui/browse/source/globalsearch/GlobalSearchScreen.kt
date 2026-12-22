@@ -19,6 +19,7 @@ fun GlobalSearchScreen(
     searchQuery: String,
     extensionFilter: String?,
     searchTitles: List<String>,
+    byAuthor: Boolean,
 ) {
     val navigator = LocalNavigator.current
 
@@ -28,6 +29,7 @@ fun GlobalSearchScreen(
                 initialQuery = searchQuery,
                 initialExtensionFilter = extensionFilter,
                 searchTitles = searchTitles,
+                byAuthor = byAuthor,
             )
         }
     val state by viewModel.state.collectAsState()
@@ -68,8 +70,8 @@ fun GlobalSearchScreen(
             onSearchGenres = viewModel::searchGenres,
             onDismissDialog = viewModel::clearDialog,
             onClickSource = {
-                // The source can't be opened with several genres, so a genre search opens its main listing
-                val query = state.searchQuery.takeIf { state.genres.isEmpty() }
+                // The source can't be opened with several genres or an author, so those open its main listing
+                val query = state.searchQuery.takeIf { state.genres.isEmpty() && state.author == null }
                 navigator.push(BrowseSourceRoute(it.id, query))
             },
             onClickItem = { navigator.push(MangaRoute(it.id, true)) },

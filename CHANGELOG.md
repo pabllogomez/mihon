@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Added
+- Tapping an author's name searches only the sources that can look up an author, by their author filter, so the results are that author's works ([@pabllogomez](https://github.com/pabllogomez))
 - When a site behind Cloudflare asks you to tick a box, the check opens right away and the app carries on once you're through; sites a library update couldn't reach because of it are listed in a notification at the end ([@pabllogomez](https://github.com/pabllogomez))
 
 ## [v0.25.0] - 2026-12-13

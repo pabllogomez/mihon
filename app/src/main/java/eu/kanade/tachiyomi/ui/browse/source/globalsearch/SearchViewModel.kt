@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -149,8 +150,13 @@ abstract class SearchViewModel(
 
     fun setSourceFilter(filter: SourceFilter) {
         state.update { it.copy(sourceFilter = filter) }
+        val author = state.value.author
         val genres = state.value.genres
-        if (genres.isNotEmpty()) searchGenres(genres) else search()
+        when {
+            author != null -> searchAuthor(author.name)
+            genres.isNotEmpty() -> searchGenres(genres)
+            else -> search()
+        }
     }
 
     fun toggleFilterResults() {
@@ -254,6 +260,7 @@ abstract class SearchViewModel(
             it.copy(
                 dialog = null,
                 genres = genres,
+                author = null,
                 searchTitles = emptyList(),
                 rankedByChapterCount = false,
             )
@@ -267,6 +274,42 @@ abstract class SearchViewModel(
                     genres.all { genre -> names.any { it.equals(genre, ignoreCase = true) } }
                 }
                 .mapNotNull { source -> source.filtersWithGenres(genres)?.let { filters -> source to filters } }
+            searchWithFilters(sourceFilters)
+        }
+    }
+
+    /**
+     * Lists the works of [author] in every source that can look up an author, leaving the others out, as most
+     * sources only match a search against titles.
+     */
+    fun searchAuthor(author: String) {
+        // So searching the same text again afterwards isn't taken for the search already shown
+        lastQuery = null
+        rankByChapterCount = false
+        state.update {
+            it.copy(
+                dialog = null,
+                searchQuery = author,
+                author = AuthorSearch(author, sourceCount = null),
+                genres = emptyList(),
+                searchTitles = emptyList(),
+                rankedByChapterCount = false,
+                items = emptyMap(),
+            )
+        }
+
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch(Dispatchers.IO) {
+            val sourceFilters = getSelectedSources()
+                .mapNotNull { source -> source.filtersWithAuthor(author)?.let { filters -> source to filters } }
+            state.update { it.copy(author = it.author?.copy(sourceCount = sourceFilters.size)) }
+            searchWithFilters(sourceFilters)
+        }
+    }
+
+    /** Searches each source with its own filters set and no text, as genre and author searches need. */
+    private suspend fun searchWithFilters(sourceFilters: List<Pair<Source, FilterList>>) {
+        coroutineScope {
             updateItems(sourceFilters.associate { (source, _) -> source to SearchItemResult.Loading })
 
             sourceFilters.map { (source, filters) ->
@@ -287,6 +330,20 @@ abstract class SearchViewModel(
             }
                 .awaitAll()
         }
+    }
+
+    /** The source's filters with its author filter set to [author], or null when it has none. */
+    private fun Source.filtersWithAuthor(author: String): FilterList? {
+        val filters = getFilterListOrNull() ?: return null
+        val authorFilter = filters
+            .flatMap { filter ->
+                if (filter is Filter.Group<*>) filter.state.filterIsInstance<Filter<*>>() else listOf(filter)
+            }
+            .filterIsInstance<Filter.Text>()
+            .firstOrNull { authorFilterName.containsMatchIn(it.name) }
+            ?: return null
+        authorFilter.state = author
+        return filters
     }
 
     // Building a source's filters can be slow, and the genres are listed and then searched with
@@ -335,7 +392,9 @@ abstract class SearchViewModel(
     private fun searchSources(titles: List<String>, reuseResults: Boolean) {
         lastSearchTitles = titles
         rankByChapterCount = false
-        state.update { it.copy(searchTitles = titles, genres = emptyList(), rankedByChapterCount = false) }
+        state.update {
+            it.copy(searchTitles = titles, genres = emptyList(), author = null, rankedByChapterCount = false)
+        }
 
         searchJob?.cancel()
         searchJob = viewModelScope.launch(Dispatchers.IO) {
@@ -475,6 +534,8 @@ abstract class SearchViewModel(
         val searchTitles: List<String> = emptyList(),
         /** Genres searched instead of a text, every one of them in each source. */
         val genres: List<String> = emptyList(),
+        /** An author whose works are searched instead of a text, in the sources that can look one up. */
+        val author: AuthorSearch? = null,
         /** Whether results are ordered by how many chapters they have, which happens once every source is done. */
         val rankedByChapterCount: Boolean = false,
     ) {
@@ -493,6 +554,13 @@ abstract class SearchViewModel(
         data class ChooseGenres(val genres: List<GenreOption>?) : Dialog
     }
 }
+
+@Immutable
+data class AuthorSearch(
+    val name: String,
+    /** How many of the chosen sources can look up an author, null while that's being checked. */
+    val sourceCount: Int?,
+)
 
 @Immutable
 data class GenreOption(
@@ -530,3 +598,6 @@ sealed interface SearchItemResult {
 }
 
 private val CHAPTER_COUNT_TIMEOUT = 10.seconds
+
+// How sources name a text filter for the author, in the languages they're most often in
+private val authorFilterName = Regex("autor|author|auteur|autore|mangaka|作者|작가", RegexOption.IGNORE_CASE)

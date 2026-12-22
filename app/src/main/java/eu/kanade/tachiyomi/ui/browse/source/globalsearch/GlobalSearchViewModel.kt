@@ -20,6 +20,7 @@ class GlobalSearchViewModel(
     @Assisted initialQuery: String,
     @Assisted initialExtensionFilter: String?,
     @Assisted searchTitles: List<String>,
+    @Assisted byAuthor: Boolean,
     sourcePreferences: SourcePreferences,
     sourceManager: SourceManager,
     extensionManager: ExtensionManager,
@@ -46,12 +47,15 @@ class GlobalSearchViewModel(
             initialQuery: String,
             initialExtensionFilter: String?,
             searchTitles: List<String>,
+            byAuthor: Boolean,
         ): GlobalSearchViewModel
     }
 
     init {
         extensionFilter = initialExtensionFilter
-        if (searchTitles.isNotEmpty()) {
+        if (byAuthor) {
+            searchAuthor(initialQuery)
+        } else if (searchTitles.isNotEmpty()) {
             search(initialQuery, searchTitles)
         } else if (initialQuery.isNotBlank() || !initialExtensionFilter.isNullOrBlank()) {
             if (extensionFilter != null) {

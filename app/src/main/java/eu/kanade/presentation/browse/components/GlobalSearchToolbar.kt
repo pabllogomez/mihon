@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.presentation.components.SearchToolbar
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.AuthorSearch
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Label
@@ -34,6 +35,7 @@ import mihon.icons.materialsymbols.rounded.Keep
 import mihon.icons.materialsymbols.rounded.TravelExplore
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
@@ -57,6 +59,7 @@ fun GlobalSearchToolbar(
     scrollBehavior: TopAppBarScrollBehavior,
     genres: List<String> = emptyList(),
     onClickGenres: (() -> Unit)? = null,
+    author: AuthorSearch? = null,
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         Box {
@@ -193,6 +196,28 @@ fun GlobalSearchToolbar(
         if (genres.isNotEmpty()) {
             Text(
                 text = stringResource(MR.strings.genre_search_searching, genres.joinToString(" · ")),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(horizontal = MaterialTheme.padding.medium)
+                    .padding(bottom = MaterialTheme.padding.small)
+                    .secondaryItemAlpha(),
+            )
+        }
+
+        if (author != null) {
+            Text(
+                text = when (author.sourceCount) {
+                    null -> stringResource(MR.strings.author_search_checking, author.name)
+                    0 -> stringResource(MR.strings.author_search_no_sources)
+                    else -> pluralStringResource(
+                        MR.plurals.author_search_searching,
+                        author.sourceCount,
+                        author.name,
+                        author.sourceCount,
+                    )
+                },
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

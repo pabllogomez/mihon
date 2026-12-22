@@ -122,6 +122,7 @@ fun MangaInfoBox(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
+    onSearchAuthor: (String) -> Unit,
     onRelatedWorks: (RelatedWorksKind) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -161,6 +162,7 @@ fun MangaInfoBox(
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
+                    onSearchAuthor = onSearchAuthor,
                     onRelatedWorks = onRelatedWorks,
                 )
             } else {
@@ -172,6 +174,7 @@ fun MangaInfoBox(
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
+                    onSearchAuthor = onSearchAuthor,
                     onRelatedWorks = onRelatedWorks,
                 )
             }
@@ -368,6 +371,7 @@ private fun MangaAndSourceTitlesLarge(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
+    onSearchAuthor: (String) -> Unit,
     onRelatedWorks: (RelatedWorksKind) -> Unit,
 ) {
     Column(
@@ -395,6 +399,7 @@ private fun MangaAndSourceTitlesLarge(
             sourceName = sourceName,
             isStubSource = isStubSource,
             doSearch = doSearch,
+            onSearchAuthor = onSearchAuthor,
             onRelatedWorks = onRelatedWorks,
             textAlign = TextAlign.Center,
         )
@@ -410,6 +415,7 @@ private fun MangaAndSourceTitlesSmall(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
+    onSearchAuthor: (String) -> Unit,
     onRelatedWorks: (RelatedWorksKind) -> Unit,
 ) {
     Row(
@@ -442,6 +448,7 @@ private fun MangaAndSourceTitlesSmall(
                 sourceName = sourceName,
                 isStubSource = isStubSource,
                 doSearch = doSearch,
+                onSearchAuthor = onSearchAuthor,
                 onRelatedWorks = onRelatedWorks,
             )
         }
@@ -458,6 +465,7 @@ private fun ColumnScope.MangaContentInfo(
     sourceName: String,
     isStubSource: Boolean,
     doSearch: (query: String, global: Boolean) -> Unit,
+    onSearchAuthor: (String) -> Unit,
     onRelatedWorks: (RelatedWorksKind) -> Unit,
     textAlign: TextAlign? = LocalTextStyle.current.textAlign,
 ) {
@@ -524,7 +532,7 @@ private fun ColumnScope.MangaContentInfo(
                             )
                         }
                     },
-                    onClick = { if (!author.isNullOrBlank()) doSearch(author, true) },
+                    onClick = { if (!author.isNullOrBlank()) onSearchAuthor(author) },
                 ),
             textAlign = textAlign,
         )
