@@ -43,13 +43,28 @@ class AndroidCookieJar : CookieJar {
         }
 
         return cookies.split(";")
-            .map { it.substringBefore("=") }
+            // Cookies after the first come with a space before their name
+            .map { it.substringBefore("=").trim() }
             .filterNames()
-            .onEach { manager.setCookie(urlString, "$it=;Max-Age=$maxAge") }
+            .onEach { name ->
+                manager.setCookie(urlString, "$name=;Max-Age=$maxAge")
+                // A cookie set for a domain, as Cloudflare's clearance is, only goes when that domain is named
+                url.cookieDomains().forEach { domain ->
+                    manager.setCookie(urlString, "$name=;Max-Age=$maxAge;Domain=$domain")
+                }
+            }
             .count()
     }
 
     fun removeAll() {
         manager.removeAllCookies {}
     }
+}
+
+/** The domains a cookie for this url may have been set for, from its host down to the registrable domain. */
+private fun HttpUrl.cookieDomains(): List<String> {
+    val registrableDomain = topPrivateDomain() ?: return emptyList()
+    return generateSequence(host) { domain -> domain.substringAfter('.', "") }
+        .takeWhile { domain -> domain.endsWith(registrableDomain) }
+        .toList()
 }
