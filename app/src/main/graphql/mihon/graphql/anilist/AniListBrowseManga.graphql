@@ -3,7 +3,9 @@ query AniListBrowseManga(
   $sort: [MediaSort],
   $genre: String,
   $startDateLike: String,
-  $countryOfOrigin: CountryCode,
+  $countriesOfOrigin: [CountryCode],
+  $format: MediaFormat,
+  $tag: String,
   $status: MediaStatus,
 ) {
   Page (page: $page, perPage: 30) {
@@ -17,7 +19,9 @@ query AniListBrowseManga(
       sort: $sort,
       genre: $genre,
       startDate_like: $startDateLike,
-      countryOfOrigin: $countryOfOrigin,
+      countryOfOrigin_in: $countriesOfOrigin,
+      format: $format,
+      tag: $tag,
       status: $status,
     ) {
       ...RelatedWorkFragment

@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
+import mihon.graphql.anilist.type.MediaFormat
 import mihon.graphql.anilist.type.MediaSort
 import mihon.graphql.anilist.type.MediaStatus
 import tachiyomi.core.common.util.system.logcat
@@ -59,7 +60,9 @@ class AniListBrowseViewModel(
                     sort = filters.sort.mediaSort,
                     genre = filters.genre?.apiName,
                     year = filters.year,
-                    countryOfOrigin = filters.country?.code,
+                    countriesOfOrigin = filters.kind?.countries,
+                    format = filters.kind?.format,
+                    tag = filters.kind?.tag,
                     status = filters.status?.mediaStatus,
                 )
                 state.update {
@@ -95,7 +98,7 @@ data class AniListBrowseFilters(
     val sort: AniListSort = AniListSort.TRENDING,
     val year: Int? = null,
     val genre: AniListGenre? = null,
-    val country: AniListCountry? = null,
+    val kind: AniListKind? = null,
     val status: AniListStatus? = null,
 )
 
@@ -106,11 +109,21 @@ enum class AniListSort(val mediaSort: MediaSort) {
     NEWEST(MediaSort.START_DATE_DESC),
 }
 
-/** Where a work comes from, which is what tells manga, manhwa and manhua apart. */
-enum class AniListCountry(val code: String) {
-    JAPAN("JP"),
-    KOREA("KR"),
-    CHINA("CN"),
+/**
+ * A kind of work, told apart by where it comes from, as manga, manhwa and manhua are, by its format, or by a tag,
+ * as AniList marks webcomics read by scrolling down and four-panel strips.
+ */
+enum class AniListKind(
+    val countries: List<String>? = null,
+    val format: MediaFormat? = null,
+    val tag: String? = null,
+) {
+    MANGA(countries = listOf("JP")),
+    MANHWA(countries = listOf("KR")),
+    MANHUA(countries = listOf("CN", "TW")),
+    WEBCOMIC(tag = "Long Strip"),
+    ONE_SHOT(format = MediaFormat.ONE_SHOT),
+    YONKOMA(tag = "4-koma"),
 }
 
 enum class AniListStatus(val mediaStatus: MediaStatus) {

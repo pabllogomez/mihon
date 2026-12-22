@@ -1112,10 +1112,13 @@
     <string name="anilist_browse_newest">Mais recentes</string>
     <string name="anilist_browse_manga">Mangá (Japão)</string>
     <string name="anilist_browse_manhwa">Manhwa (Coreia)</string>
-    <string name="anilist_browse_manhua">Manhua (China)</string>
+    <string name="anilist_browse_manhua">Manhua (China e Taiwan)</string>
+    <string name="anilist_browse_webcomic">Webcomic (rolagem)</string>
+    <string name="anilist_browse_one_shot">One-shot</string>
+    <string name="anilist_browse_yonkoma">4-koma</string>
     <string name="anilist_browse_not_yet_released">Ainda não lançado</string>
     <string name="anilist_browse_error">Não foi possível acessar o AniList</string>
     <string name="anilist_browse_empty">O AniList não tem nada com esses filtros</string>
     <string name="fork_feature_anilist_browse_title">Explorar o AniList</string>
-    <string name="fork_feature_anilist_browse_how">Na busca global, toque na bússola para explorar os mangás, manhwas e manhuas do AniList: em alta, populares ou mais bem avaliados, por ano, gênero, tipo e status. Tocando numa obra, o app procura por ela nas suas fontes com todos os nomes dela.</string>
+    <string name="fork_feature_anilist_browse_how">Na busca global, toque na bússola, o primeiro botão, para explorar os mangás, manhwas e manhuas do AniList: em alta, populares ou mais bem avaliados, por tipo (mangá, manhwa, manhua, webcomic, one-shot ou 4-koma), ano, gênero e status. Tocando numa obra, o app procura por ela nas suas fontes com todos os nomes dela.</string>
 </resources>

@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackerListEntry
 import kotlinx.serialization.json.Json
+import mihon.graphql.anilist.type.MediaFormat
 import mihon.graphql.anilist.type.MediaSort
 import mihon.graphql.anilist.type.MediaStatus
 import tachiyomi.i18n.MR
@@ -237,10 +238,12 @@ class Anilist(
         sort: MediaSort,
         genre: String?,
         year: Int?,
-        countryOfOrigin: String?,
+        countriesOfOrigin: List<String>?,
+        format: MediaFormat?,
+        tag: String?,
         status: MediaStatus?,
     ): RelatedWorksPage {
-        return api.browse(page, sort, genre, year, countryOfOrigin, status)
+        return api.browse(page, sort, genre, year, countriesOfOrigin, format, tag, status)
     }
 
     /** Works recommended alongside the series with [id], and the other works of its authors. */

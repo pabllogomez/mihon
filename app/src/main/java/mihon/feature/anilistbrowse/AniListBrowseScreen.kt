@@ -113,6 +113,12 @@ private fun FilterRow(
             onSelect = { onChange(filters.copy(sort = it)) },
         )
         FilterMenu(
+            label = filters.kind?.let { stringResource(it.label) } ?: stringResource(MR.strings.anilist_browse_type),
+            selected = filters.kind != null,
+            options = listOf(anyLabel to null) + AniListKind.entries.map { stringResource(it.label) to it },
+            onSelect = { onChange(filters.copy(kind = it)) },
+        )
+        FilterMenu(
             label = filters.year?.toString() ?: stringResource(MR.strings.anilist_browse_year),
             selected = filters.year != null,
             options = listOf(anyLabel to null) + years().map { "$it" to it },
@@ -123,12 +129,6 @@ private fun FilterRow(
             selected = filters.genre != null,
             options = listOf(anyLabel to null) + AniListGenre.entries.map { stringResource(it.label) to it },
             onSelect = { onChange(filters.copy(genre = it)) },
-        )
-        FilterMenu(
-            label = filters.country?.let { stringResource(it.label) } ?: stringResource(MR.strings.anilist_browse_type),
-            selected = filters.country != null,
-            options = listOf(anyLabel to null) + AniListCountry.entries.map { stringResource(it.label) to it },
-            onSelect = { onChange(filters.copy(country = it)) },
         )
         FilterMenu(
             label = filters.status?.let {
@@ -233,11 +233,14 @@ private val AniListSort.label: StringResource
         AniListSort.NEWEST -> MR.strings.anilist_browse_newest
     }
 
-private val AniListCountry.label: StringResource
+private val AniListKind.label: StringResource
     get() = when (this) {
-        AniListCountry.JAPAN -> MR.strings.anilist_browse_manga
-        AniListCountry.KOREA -> MR.strings.anilist_browse_manhwa
-        AniListCountry.CHINA -> MR.strings.anilist_browse_manhua
+        AniListKind.MANGA -> MR.strings.anilist_browse_manga
+        AniListKind.MANHWA -> MR.strings.anilist_browse_manhwa
+        AniListKind.MANHUA -> MR.strings.anilist_browse_manhua
+        AniListKind.WEBCOMIC -> MR.strings.anilist_browse_webcomic
+        AniListKind.ONE_SHOT -> MR.strings.anilist_browse_one_shot
+        AniListKind.YONKOMA -> MR.strings.anilist_browse_yonkoma
     }
 
 private val AniListStatus.label: StringResource

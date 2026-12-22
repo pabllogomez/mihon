@@ -217,7 +217,9 @@ class AnilistApi(
         sort: MediaSort,
         genre: String?,
         year: Int?,
-        countryOfOrigin: String?,
+        countriesOfOrigin: List<String>?,
+        format: MediaFormat?,
+        tag: String?,
         status: MediaStatus?,
     ): RelatedWorksPage {
         val query = AniListBrowseMangaQuery(
@@ -225,7 +227,9 @@ class AnilistApi(
             sort = Optional.present(listOf(sort)),
             genre = Optional.presentIfNotNull(genre),
             startDateLike = Optional.presentIfNotNull(year?.let { "$it%" }),
-            countryOfOrigin = Optional.presentIfNotNull(countryOfOrigin),
+            countriesOfOrigin = Optional.presentIfNotNull(countriesOfOrigin),
+            format = Optional.presentIfNotNull(format),
+            tag = Optional.presentIfNotNull(tag),
             status = Optional.presentIfNotNull(status),
         )
         return anonymousGraphQlClient

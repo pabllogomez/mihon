@@ -1293,10 +1293,13 @@
     <string name="anilist_browse_newest">Newest</string>
     <string name="anilist_browse_manga">Manga (Japan)</string>
     <string name="anilist_browse_manhwa">Manhwa (Korea)</string>
-    <string name="anilist_browse_manhua">Manhua (China)</string>
+    <string name="anilist_browse_manhua">Manhua (China and Taiwan)</string>
+    <string name="anilist_browse_webcomic">Webcomic (scrolling)</string>
+    <string name="anilist_browse_one_shot">One-shot</string>
+    <string name="anilist_browse_yonkoma">4-koma</string>
     <string name="anilist_browse_not_yet_released">Not yet released</string>
     <string name="anilist_browse_error">Couldn’t reach AniList</string>
     <string name="anilist_browse_empty">AniList has nothing with these filters</string>
     <string name="fork_feature_anilist_browse_title">Browse AniList</string>
-    <string name="fork_feature_anilist_browse_how">In global search, tap the compass to browse AniList’s manga, manhwa and manhua: what’s trending, popular or top rated, by year, genre, type and status. Tapping a work searches your sources for it by all its names.</string>
+    <string name="fork_feature_anilist_browse_how">In global search, tap the compass, the first button, to browse AniList’s manga, manhwa and manhua: what’s trending, popular or top rated, by type (manga, manhwa, manhua, webcomic, one-shot or 4-koma), year, genre and status. Tapping a work searches your sources for it by all its names.</string>
 </resources>
