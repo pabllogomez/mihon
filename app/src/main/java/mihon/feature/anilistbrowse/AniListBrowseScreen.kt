@@ -131,6 +131,14 @@ private fun FilterRow(
             onSelect = { onChange(filters.copy(genre = it)) },
         )
         FilterMenu(
+            label = filters.tag?.let { stringResource(it.label) } ?: stringResource(MR.strings.anilist_browse_tag),
+            selected = filters.tag != null,
+            // Too many to find in AniList's order
+            options = listOf(anyLabel to null) +
+                AniListTag.entries.map { stringResource(it.label) to it }.sortedBy { (label, _) -> label },
+            onSelect = { onChange(filters.copy(tag = it)) },
+        )
+        FilterMenu(
             label = filters.status?.let {
                 stringResource(it.label)
             } ?: stringResource(MR.strings.anilist_browse_status),
@@ -250,6 +258,66 @@ private val AniListStatus.label: StringResource
         AniListStatus.HIATUS -> MR.strings.on_hiatus
         AniListStatus.CANCELLED -> MR.strings.cancelled
         AniListStatus.NOT_YET_RELEASED -> MR.strings.anilist_browse_not_yet_released
+    }
+
+private val AniListTag.label: StringResource
+    get() = when (this) {
+        AniListTag.SHOUNEN -> MR.strings.anilist_tag_shounen
+        AniListTag.SEINEN -> MR.strings.anilist_tag_seinen
+        AniListTag.SHOUJO -> MR.strings.anilist_tag_shoujo
+        AniListTag.JOSEI -> MR.strings.anilist_tag_josei
+        AniListTag.FEMALE_HAREM -> MR.strings.anilist_tag_female_harem
+        AniListTag.MALE_HAREM -> MR.strings.anilist_tag_male_harem
+        AniListTag.BOYS_LOVE -> MR.strings.anilist_tag_boys_love
+        AniListTag.YURI -> MR.strings.anilist_tag_yuri
+        AniListTag.LOVE_TRIANGLE -> MR.strings.anilist_tag_love_triangle
+        AniListTag.ARRANGED_MARRIAGE -> MR.strings.anilist_tag_arranged_marriage
+        AniListTag.ISEKAI -> MR.strings.anilist_tag_isekai
+        AniListTag.REINCARNATION -> MR.strings.anilist_tag_reincarnation
+        AniListTag.TIME_LOOP -> MR.strings.anilist_tag_time_loop
+        AniListTag.MAGIC -> MR.strings.anilist_tag_magic
+        AniListTag.CULTIVATION -> MR.strings.anilist_tag_cultivation
+        AniListTag.WUXIA -> MR.strings.anilist_tag_wuxia
+        AniListTag.MARTIAL_ARTS -> MR.strings.anilist_tag_martial_arts
+        AniListTag.SWORDPLAY -> MR.strings.anilist_tag_swordplay
+        AniListTag.SUPER_POWER -> MR.strings.anilist_tag_super_power
+        AniListTag.MYTHOLOGY -> MR.strings.anilist_tag_mythology
+        AniListTag.GODS -> MR.strings.anilist_tag_gods
+        AniListTag.DEMONS -> MR.strings.anilist_tag_demons
+        AniListTag.VAMPIRE -> MR.strings.anilist_tag_vampire
+        AniListTag.DRAGONS -> MR.strings.anilist_tag_dragons
+        AniListTag.MONSTER_GIRL -> MR.strings.anilist_tag_monster_girl
+        AniListTag.VILLAINESS -> MR.strings.anilist_tag_villainess
+        AniListTag.ROYAL_AFFAIRS -> MR.strings.anilist_tag_royal_affairs
+        AniListTag.KINGDOM_MANAGEMENT -> MR.strings.anilist_tag_kingdom_management
+        AniListTag.DUNGEON -> MR.strings.anilist_tag_dungeon
+        AniListTag.VIDEO_GAMES -> MR.strings.anilist_tag_video_games
+        AniListTag.VIRTUAL_WORLD -> MR.strings.anilist_tag_virtual_world
+        AniListTag.SURVIVAL -> MR.strings.anilist_tag_survival
+        AniListTag.DEATH_GAME -> MR.strings.anilist_tag_death_game
+        AniListTag.BATTLE_ROYALE -> MR.strings.anilist_tag_battle_royale
+        AniListTag.POST_APOCALYPTIC -> MR.strings.anilist_tag_post_apocalyptic
+        AniListTag.ZOMBIE -> MR.strings.anilist_tag_zombie
+        AniListTag.GORE -> MR.strings.anilist_tag_gore
+        AniListTag.REVENGE -> MR.strings.anilist_tag_revenge
+        AniListTag.TRAGEDY -> MR.strings.anilist_tag_tragedy
+        AniListTag.ANTI_HERO -> MR.strings.anilist_tag_anti_hero
+        AniListTag.FEMALE_PROTAGONIST -> MR.strings.anilist_tag_female_protagonist
+        AniListTag.GENDER_BENDING -> MR.strings.anilist_tag_gender_bending
+        AniListTag.CRIME -> MR.strings.anilist_tag_crime
+        AniListTag.DETECTIVE -> MR.strings.anilist_tag_detective
+        AniListTag.MAFIA -> MR.strings.anilist_tag_mafia
+        AniListTag.MILITARY -> MR.strings.anilist_tag_military
+        AniListTag.HISTORICAL -> MR.strings.anilist_tag_historical
+        AniListTag.SCHOOL -> MR.strings.anilist_tag_school
+        AniListTag.DELINQUENTS -> MR.strings.anilist_tag_delinquents
+        AniListTag.OFFICE -> MR.strings.anilist_tag_office
+        AniListTag.FOOD -> MR.strings.anilist_tag_food
+        AniListTag.FAMILY_LIFE -> MR.strings.anilist_tag_family_life
+        AniListTag.SPACE -> MR.strings.anilist_tag_space
+        AniListTag.CYBERPUNK -> MR.strings.anilist_tag_cyberpunk
+        AniListTag.NINJA -> MR.strings.anilist_tag_ninja
+        AniListTag.SAMURAI -> MR.strings.anilist_tag_samurai
     }
 
 private val AniListGenre.label: StringResource

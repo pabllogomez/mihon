@@ -62,7 +62,8 @@ class AniListBrowseViewModel(
                     year = filters.year,
                     countriesOfOrigin = filters.kind?.countries,
                     format = filters.kind?.format,
-                    tag = filters.kind?.tag,
+                    // A work has to have every tag given
+                    tags = listOfNotNull(filters.kind?.tag, filters.tag?.apiName).ifEmpty { null },
                     status = filters.status?.mediaStatus,
                 )
                 state.update {
@@ -98,6 +99,7 @@ data class AniListBrowseFilters(
     val sort: AniListSort = AniListSort.TRENDING,
     val year: Int? = null,
     val genre: AniListGenre? = null,
+    val tag: AniListTag? = null,
     val kind: AniListKind? = null,
     val status: AniListStatus? = null,
 )
@@ -132,6 +134,69 @@ enum class AniListStatus(val mediaStatus: MediaStatus) {
     HIATUS(MediaStatus.HIATUS),
     CANCELLED(MediaStatus.CANCELLED),
     NOT_YET_RELEASED(MediaStatus.NOT_YET_RELEASED),
+}
+
+/**
+ * The most used of AniList's tags, which describe works more closely than genres do. Harems, isekai and the like are
+ * tags there, not genres.
+ */
+enum class AniListTag(val apiName: String) {
+    SHOUNEN("Shounen"),
+    SEINEN("Seinen"),
+    SHOUJO("Shoujo"),
+    JOSEI("Josei"),
+    FEMALE_HAREM("Female Harem"),
+    MALE_HAREM("Male Harem"),
+    BOYS_LOVE("Boys' Love"),
+    YURI("Yuri"),
+    LOVE_TRIANGLE("Love Triangle"),
+    ARRANGED_MARRIAGE("Arranged Marriage"),
+    ISEKAI("Isekai"),
+    REINCARNATION("Reincarnation"),
+    TIME_LOOP("Time Loop"),
+    MAGIC("Magic"),
+    CULTIVATION("Cultivation"),
+    WUXIA("Wuxia"),
+    MARTIAL_ARTS("Martial Arts"),
+    SWORDPLAY("Swordplay"),
+    SUPER_POWER("Super Power"),
+    MYTHOLOGY("Mythology"),
+    GODS("Gods"),
+    DEMONS("Demons"),
+    VAMPIRE("Vampire"),
+    DRAGONS("Dragons"),
+    MONSTER_GIRL("Monster Girl"),
+    VILLAINESS("Villainess"),
+    ROYAL_AFFAIRS("Royal Affairs"),
+    KINGDOM_MANAGEMENT("Kingdom Management"),
+    DUNGEON("Dungeon"),
+    VIDEO_GAMES("Video Games"),
+    VIRTUAL_WORLD("Virtual World"),
+    SURVIVAL("Survival"),
+    DEATH_GAME("Death Game"),
+    BATTLE_ROYALE("Battle Royale"),
+    POST_APOCALYPTIC("Post-Apocalyptic"),
+    ZOMBIE("Zombie"),
+    GORE("Gore"),
+    REVENGE("Revenge"),
+    TRAGEDY("Tragedy"),
+    ANTI_HERO("Anti-Hero"),
+    FEMALE_PROTAGONIST("Female Protagonist"),
+    GENDER_BENDING("Gender Bending"),
+    CRIME("Crime"),
+    DETECTIVE("Detective"),
+    MAFIA("Mafia"),
+    MILITARY("Military"),
+    HISTORICAL("Historical"),
+    SCHOOL("School"),
+    DELINQUENTS("Delinquents"),
+    OFFICE("Office"),
+    FOOD("Food"),
+    FAMILY_LIFE("Family Life"),
+    SPACE("Space"),
+    CYBERPUNK("Cyberpunk"),
+    NINJA("Ninja"),
+    SAMURAI("Samurai"),
 }
 
 /** AniList's genres, a fixed list, without the adult one, as adult works are left out. */

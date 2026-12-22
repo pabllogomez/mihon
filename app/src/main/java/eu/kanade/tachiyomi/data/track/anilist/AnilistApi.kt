@@ -219,7 +219,7 @@ class AnilistApi(
         year: Int?,
         countriesOfOrigin: List<String>?,
         format: MediaFormat?,
-        tag: String?,
+        tags: List<String>?,
         status: MediaStatus?,
     ): RelatedWorksPage {
         val query = AniListBrowseMangaQuery(
@@ -229,7 +229,7 @@ class AnilistApi(
             startDateLike = Optional.presentIfNotNull(year?.let { "$it%" }),
             countriesOfOrigin = Optional.presentIfNotNull(countriesOfOrigin),
             format = Optional.presentIfNotNull(format),
-            tag = Optional.presentIfNotNull(tag),
+            tags = Optional.presentIfNotNull(tags),
             status = Optional.presentIfNotNull(status),
         )
         return anonymousGraphQlClient

@@ -240,10 +240,10 @@ class Anilist(
         year: Int?,
         countriesOfOrigin: List<String>?,
         format: MediaFormat?,
-        tag: String?,
+        tags: List<String>?,
         status: MediaStatus?,
     ): RelatedWorksPage {
-        return api.browse(page, sort, genre, year, countriesOfOrigin, format, tag, status)
+        return api.browse(page, sort, genre, year, countriesOfOrigin, format, tags, status)
     }
 
     /** Works recommended alongside the series with [id], and the other works of its authors. */
