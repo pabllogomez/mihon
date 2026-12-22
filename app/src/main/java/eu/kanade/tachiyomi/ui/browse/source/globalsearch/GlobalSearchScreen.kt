@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.browse.GlobalSearchScreen
+import mihon.core.navigation.AniListBrowseRoute
 import mihon.core.navigation.BrowseSourceRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
@@ -67,6 +68,7 @@ fun GlobalSearchScreen(
             onToggleAlternativeTitles = viewModel::toggleAlternativeTitles,
             onChooseSeries = viewModel::onSeriesChosen,
             onClickGenres = viewModel::openGenresDialog,
+            onClickAniList = { navigator.push(AniListBrowseRoute) },
             onSearchGenres = viewModel::searchGenres,
             onDismissDialog = viewModel::clearDialog,
             onClickSource = {

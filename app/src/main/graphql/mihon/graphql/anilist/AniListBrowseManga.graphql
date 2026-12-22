@@ -1,0 +1,26 @@
+query AniListBrowseManga(
+  $page: Int!,
+  $sort: [MediaSort],
+  $genre: String,
+  $startDateLike: String,
+  $countryOfOrigin: CountryCode,
+  $status: MediaStatus,
+) {
+  Page (page: $page, perPage: 30) {
+    pageInfo {
+      hasNextPage
+    }
+    media(
+      type: MANGA,
+      format_not_in: [NOVEL],
+      isAdult: false,
+      sort: $sort,
+      genre: $genre,
+      startDate_like: $startDateLike,
+      countryOfOrigin: $countryOfOrigin,
+      status: $status,
+    ) {
+      ...RelatedWorkFragment
+    }
+  }
+}

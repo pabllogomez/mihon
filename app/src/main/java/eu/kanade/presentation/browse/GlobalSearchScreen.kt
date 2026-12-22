@@ -41,6 +41,7 @@ fun GlobalSearchScreen(
     onToggleAlternativeTitles: () -> Unit,
     onChooseSeries: (TitleSearchResult?) -> Unit,
     onClickGenres: () -> Unit,
+    onClickAniList: () -> Unit,
     onSearchGenres: (List<String>) -> Unit,
     onDismissDialog: () -> Unit,
     getManga: @Composable (Manga) -> State<Manga>,
@@ -70,6 +71,7 @@ fun GlobalSearchScreen(
                 genres = state.genres,
                 onClickGenres = onClickGenres,
                 author = state.author,
+                onClickAniList = onClickAniList,
             )
         },
     ) { paddingValues ->

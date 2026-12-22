@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALUser
 import eu.kanade.tachiyomi.data.track.model.RelatedWork
 import eu.kanade.tachiyomi.data.track.model.RelatedWorks
+import eu.kanade.tachiyomi.data.track.model.RelatedWorksPage
 import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackerListEntry
@@ -19,6 +20,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import mihon.graphql.anilist.AniListAddMangaMutation
+import mihon.graphql.anilist.AniListBrowseMangaQuery
 import mihon.graphql.anilist.AniListDeleteMangaMutation
 import mihon.graphql.anilist.AniListGetCurrentUserQuery
 import mihon.graphql.anilist.AniListGetLibMangaQuery
@@ -32,9 +34,12 @@ import mihon.graphql.anilist.AniListUpdateMangaMutation
 import mihon.graphql.anilist.fragment.RelatedWorkFragment
 import mihon.graphql.anilist.type.FuzzyDateInput
 import mihon.graphql.anilist.type.MediaFormat
+import mihon.graphql.anilist.type.MediaSort
+import mihon.graphql.anilist.type.MediaStatus
 import mihon.graphql.anilist.type.MediaType
 import okhttp3.OkHttpClient
 import tachiyomi.core.common.util.system.logcat
+import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import tachiyomi.domain.track.model.Track as DomainTrack
@@ -203,6 +208,39 @@ class AnilistApi(
                     .mapNotNull { it.toRelatedWork() }
                     .distinctBy { it.id }
                 RelatedWorks(similar = similar, byAuthors = byAuthors)
+            }
+    }
+
+    /** A page of the manga AniList lists, ordered by [sort] and narrowed down by whichever filters are given. */
+    suspend fun browse(
+        page: Int,
+        sort: MediaSort,
+        genre: String?,
+        year: Int?,
+        countryOfOrigin: String?,
+        status: MediaStatus?,
+    ): RelatedWorksPage {
+        val query = AniListBrowseMangaQuery(
+            page = page,
+            sort = Optional.present(listOf(sort)),
+            genre = Optional.presentIfNotNull(genre),
+            startDateLike = Optional.presentIfNotNull(year?.let { "$it%" }),
+            countryOfOrigin = Optional.presentIfNotNull(countryOfOrigin),
+            status = Optional.presentIfNotNull(status),
+        )
+        return anonymousGraphQlClient
+            .query(query)
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Browsing failed",
+                // Unlike a lookup that may come up empty, an empty page here would read as the end of the list
+                default = { throw IOException("AniList couldn't list these works") },
+            ) { data ->
+                RelatedWorksPage(
+                    works = data.Page?.media.orEmpty()
+                        .mapNotNull { it?.relatedWorkFragment?.toRelatedWork() },
+                    hasNextPage = data.Page?.pageInfo?.hasNextPage == true,
+                )
             }
     }
 

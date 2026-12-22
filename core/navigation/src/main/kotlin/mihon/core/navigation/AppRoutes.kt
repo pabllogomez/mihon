@@ -52,6 +52,9 @@ data object TrackerImportRoute : NavKey
 data object TrackLibraryRoute : NavKey
 
 @Serializable
+data object AniListBrowseRoute : NavKey
+
+@Serializable
 data class BrowseSourceRoute(
     val sourceId: Long,
     val listingQuery: String?,

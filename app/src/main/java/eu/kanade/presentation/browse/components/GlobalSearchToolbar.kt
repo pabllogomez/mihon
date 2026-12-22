@@ -30,6 +30,7 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.DoneAll
+import mihon.icons.materialsymbols.rounded.Explore
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Keep
 import mihon.icons.materialsymbols.rounded.TravelExplore
@@ -60,6 +61,7 @@ fun GlobalSearchToolbar(
     genres: List<String> = emptyList(),
     onClickGenres: (() -> Unit)? = null,
     author: AuthorSearch? = null,
+    onClickAniList: (() -> Unit)? = null,
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         Box {
@@ -188,6 +190,24 @@ fun GlobalSearchToolbar(
                     },
                     label = {
                         Text(text = stringResource(MR.strings.genre_search_chip))
+                    },
+                )
+            }
+
+            if (onClickAniList != null) {
+                FilterChip(
+                    selected = false,
+                    onClick = onClickAniList,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Explore,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(FilterChipDefaults.IconSize),
+                        )
+                    },
+                    label = {
+                        Text(text = stringResource(MR.strings.anilist_browse_button))
                     },
                 )
             }

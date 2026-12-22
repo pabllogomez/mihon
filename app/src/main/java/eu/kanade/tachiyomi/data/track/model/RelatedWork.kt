@@ -10,6 +10,12 @@ data class RelatedWork(
     val year: Int?,
 )
 
+/** One page of a listing of works. */
+data class RelatedWorksPage(
+    val works: List<RelatedWork>,
+    val hasNextPage: Boolean,
+)
+
 data class RelatedWorks(
     /** Works readers recommend alongside the series. */
     val similar: List<RelatedWork>,

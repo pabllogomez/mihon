@@ -13,10 +13,13 @@ import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALOAuth
 import eu.kanade.tachiyomi.data.track.model.RelatedWork
 import eu.kanade.tachiyomi.data.track.model.RelatedWorks
+import eu.kanade.tachiyomi.data.track.model.RelatedWorksPage
 import eu.kanade.tachiyomi.data.track.model.TitleSearchResult
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackerListEntry
 import kotlinx.serialization.json.Json
+import mihon.graphql.anilist.type.MediaSort
+import mihon.graphql.anilist.type.MediaStatus
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
 
@@ -226,6 +229,18 @@ class Anilist(
 
     suspend fun searchSeries(query: String): List<RelatedWork> {
         return api.searchSeries(query)
+    }
+
+    /** A page of the manga AniList lists, for browsing it without a search. */
+    suspend fun browse(
+        page: Int,
+        sort: MediaSort,
+        genre: String?,
+        year: Int?,
+        countryOfOrigin: String?,
+        status: MediaStatus?,
+    ): RelatedWorksPage {
+        return api.browse(page, sort, genre, year, countryOfOrigin, status)
     }
 
     /** Works recommended alongside the series with [id], and the other works of its authors. */
