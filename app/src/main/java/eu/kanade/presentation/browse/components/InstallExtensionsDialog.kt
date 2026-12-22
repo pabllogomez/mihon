@@ -1,12 +1,16 @@
 package eu.kanade.presentation.browse.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionUiModel
@@ -32,6 +37,7 @@ import tachiyomi.presentation.core.util.secondaryItemAlpha
  * @param extensionsByLanguage The extensions available to install, grouped under their language's header.
  * @param initialLanguages The languages selected when the dialog opens.
  * @param confirmsEachInstall Whether the installer asks the user to confirm every extension.
+ * @param skippedPkgNames The extensions the user unchecked, which stay out of this and later installs.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -39,6 +45,8 @@ fun InstallExtensionsDialog(
     extensionsByLanguage: Map<ExtensionUiModel.Header.Text, List<Extension.Available>>,
     initialLanguages: Set<String>,
     confirmsEachInstall: Boolean,
+    skippedPkgNames: Set<String>,
+    onSetSkipped: (pkgName: String, skipped: Boolean) -> Unit,
     onInstall: (List<Extension.Available>) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
@@ -48,13 +56,15 @@ fun InstallExtensionsDialog(
     }
     var selectedLanguages by remember { mutableStateOf(initialLanguages) }
     var selectedContentWarnings by remember { mutableStateOf(contentWarnings.toSet()) }
+    var showExtensions by remember { mutableStateOf(false) }
 
-    val toInstall = extensionsByLanguage
+    val chosen = extensionsByLanguage
         .filterKeys { it.lang in selectedLanguages }
         .values
         .flatten()
         .filter { it.contentWarning in selectedContentWarnings }
         .distinctBy { it.apkUrl }
+    val toInstall = chosen.filter { it.pkgName !in skippedPkgNames }
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -103,6 +113,48 @@ fun InstallExtensionsDialog(
                                 },
                                 label = { Text(text = stringResource(contentWarning.titleRes)) },
                             )
+                        }
+                    }
+                }
+
+                if (chosen.isNotEmpty()) {
+                    TextButton(onClick = { showExtensions = !showExtensions }) {
+                        val skippedCount = chosen.size - toInstall.size
+                        Text(
+                            text = if (skippedCount > 0) {
+                                pluralStringResource(
+                                    MR.plurals.ext_install_many_choose_skipped,
+                                    skippedCount,
+                                    skippedCount,
+                                )
+                            } else {
+                                stringResource(MR.strings.ext_install_many_choose)
+                            },
+                        )
+                    }
+                    if (showExtensions) {
+                        Text(
+                            text = stringResource(MR.strings.ext_install_many_choose_summary),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.secondaryItemAlpha(),
+                        )
+                        chosen.sortedBy { it.name.lowercase() }.forEach { extension ->
+                            val included = extension.pkgName !in skippedPkgNames
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSetSkipped(extension.pkgName, included) },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(
+                                    checked = included,
+                                    onCheckedChange = { onSetSkipped(extension.pkgName, !it) },
+                                )
+                                Text(
+                                    text = extension.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
                         }
                     }
                 }

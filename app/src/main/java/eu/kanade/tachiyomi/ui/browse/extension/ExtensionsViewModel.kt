@@ -47,6 +47,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.i18n.MR
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
@@ -72,6 +73,9 @@ class ExtensionsViewModel(
     // Public so the tab badge can observe it without subscribing to the whole state.
     val updatesCount = preferences.extensionUpdatesCount.changes()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), 0)
+
+    val skippedInBulkInstall = preferences.extensionsSkippedInBulkInstall.changes()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, preferences.extensionsSkippedInBulkInstall.get())
 
     private val isRefreshing = MutableStateFlow(false)
 
@@ -205,6 +209,12 @@ class ExtensionsViewModel(
      * Installs [extensions] a few at a time, so a long list doesn't download every apk at once. An extension with
      * sources in several languages is listed once per language but installed once.
      */
+    fun setSkippedInBulkInstall(pkgName: String, skipped: Boolean) {
+        preferences.extensionsSkippedInBulkInstall.getAndSet { skippedPkgNames ->
+            if (skipped) skippedPkgNames + pkgName else skippedPkgNames - pkgName
+        }
+    }
+
     fun installExtensions(extensions: List<Extension.Available>) {
         extensions
             .distinctBy { it.apkUrl }

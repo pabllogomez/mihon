@@ -116,6 +116,10 @@
         <item quantity="other">%d extension updates available</item>
     </plurals>
 
+    <plurals name="ext_install_many_choose_skipped">
+        <item quantity="one">Choose extensions · %1$d left out</item>
+        <item quantity="other">Choose extensions · %1$d left out</item>
+    </plurals>
     <plurals name="ext_install_many_count">
         <item quantity="one">Install %d extension</item>
         <item quantity="other">Install %d extensions</item>

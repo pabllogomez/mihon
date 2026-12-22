@@ -363,6 +363,10 @@
     <string name="ext_install_many_languages">Languages</string>
     <string name="ext_install_many_all_languages">All</string>
     <string name="ext_install_many_content">Content</string>
+    <string name="fork_feature_skip_extensions_title">Leave extensions out of bulk installs</string>
+    <string name="fork_feature_skip_extensions_how">In Browse › Extensions, open the menu and “Install several extensions”, then tap “Choose extensions” and uncheck the ones you don’t want. They stay out of every bulk install from then on, until you check them again.</string>
+    <string name="ext_install_many_choose">Choose extensions</string>
+    <string name="ext_install_many_choose_summary">Unchecked extensions stay out of this install and later ones too, until you check them again.</string>
     <string name="ext_install_many_confirm_each">Android will ask you to confirm each extension. To install them without asking, choose the Private or Shizuku installer in Settings → Advanced.</string>
     <string name="ext_uninstall_many">Uninstall several extensions</string>
     <string name="ext_uninstall_many_confirm_each">Android will ask you to confirm each extension installed in the system.</string>

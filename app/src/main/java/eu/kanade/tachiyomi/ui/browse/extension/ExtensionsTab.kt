@@ -132,10 +132,13 @@ fun extensionsTab(
             }
 
             installManyLanguages?.let { initialLanguages ->
+                val skippedInBulkInstall by extensionsViewModel.skippedInBulkInstall.collectAsStateWithLifecycle()
                 InstallExtensionsDialog(
                     extensionsByLanguage = state.installableByLanguage(),
                     initialLanguages = initialLanguages,
                     confirmsEachInstall = state.installer?.requiresSystemPermission == true,
+                    skippedPkgNames = skippedInBulkInstall,
+                    onSetSkipped = extensionsViewModel::setSkippedInBulkInstall,
                     onInstall = extensionsViewModel::installExtensions,
                     onDismissRequest = { installManyLanguages = null },
                 )

@@ -23,6 +23,7 @@ It installs alongside Mihon as a separate app. To bring your library over, creat
 * Put every library entry that isn't tracked yet on your trackers, all at once.
 * Open chapters like a book, with the cover growing and turning like a bending page.
 * Browse AniList by trending, popular or top rated works, type, year, genre, tag and status, and find any of them in your sources.
+* Leave extensions you don't want out of bulk installs for good.
 * Tap an author's name to find their works in the sources that can look up an author.
 * Turn pages like paper, bending over as they follow your finger.
 * Tick Cloudflare's "are you a person" box as soon as a site asks, with the sites a library update couldn't reach listed at the end.

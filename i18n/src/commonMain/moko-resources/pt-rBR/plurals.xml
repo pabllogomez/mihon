@@ -26,6 +26,10 @@
         <item quantity="other">%d atualizações de extensão disponíveis</item>
     </plurals>
 
+    <plurals name="ext_install_many_choose_skipped">
+        <item quantity="one">Escolher extensões · %1$d de fora</item>
+        <item quantity="other">Escolher extensões · %1$d de fora</item>
+    </plurals>
     <plurals name="ext_install_many_count">
         <item quantity="one">Instalar %d extensão</item>
         <item quantity="many">Instalar %d extensões</item>

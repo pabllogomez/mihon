@@ -528,6 +528,10 @@
     <string name="ext_install_many_languages">Idiomas</string>
     <string name="ext_install_many_all_languages">Todos</string>
     <string name="ext_install_many_content">Conteúdo</string>
+    <string name="fork_feature_skip_extensions_title">Deixar extensões de fora da instalação em massa</string>
+    <string name="fork_feature_skip_extensions_how">Em Navegar › Extensões, abra o menu e “Instalar várias extensões”, toque em “Escolher extensões” e desmarque as que não quer. Elas ficam de fora de toda instalação em massa a partir daí, até você marcar de novo.</string>
+    <string name="ext_install_many_choose">Escolher extensões</string>
+    <string name="ext_install_many_choose_summary">As extensões desmarcadas ficam de fora desta instalação e das próximas também, até você marcar de novo.</string>
     <string name="ext_install_many_confirm_each">O Android vai pedir para confirmar cada extensão. Para instalar sem confirmar, escolha o instalador Privado ou Shizuku em Configurações → Avançado.</string>
     <string name="ext_uninstall_many">Remover várias extensões</string>
     <string name="ext_uninstall_many_confirm_each">O Android vai pedir para confirmar cada extensão instalada no sistema.</string>

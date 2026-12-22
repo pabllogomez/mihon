@@ -67,6 +67,12 @@ class SourcePreferences(
 
     val extensionRepos: Preference<Set<String>> = preferenceStore.getStringSet("extension_repos", emptySet())
 
+    /** Package names of the extensions left out when installing several at once. */
+    val extensionsSkippedInBulkInstall: Preference<Set<String>> = preferenceStore.getStringSet(
+        "extensions_skipped_in_bulk_install",
+        emptySet(),
+    )
+
     val extensionUpdatesCount: Preference<Int> = preferenceStore.getInt("ext_updates_count", 0)
 
     val trustedExtensions: Preference<Set<String>> = preferenceStore.getStringSet(
