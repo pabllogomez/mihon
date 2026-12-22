@@ -11,10 +11,14 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+## [v0.26.0] - 2026-12-22
 ### Added
 - Browse AniList from global search: trending, popular or top rated manga, manhwa and manhua, by type (including webcomics, one-shots and 4-koma), year, genre, tag and status, each one searched in your sources by all its names ([@pabllogomez](https://github.com/pabllogomez))
 - Tapping an author's name searches only the sources that can look up an author, by their author filter, so the results are that author's works ([@pabllogomez](https://github.com/pabllogomez))
 - When a site behind Cloudflare asks you to tick a box, the check opens right away and the app carries on once you're through; sites a library update couldn't reach because of it are listed in a notification at the end ([@pabllogomez](https://github.com/pabllogomez))
+### Fixed
+- Clearing a site's cookies also clears the ones set for the whole site, such as Cloudflare's, which stayed behind before ([@pabllogomez](https://github.com/pabllogomez))
 
 ## [v0.25.0] - 2026-12-13
 ### Added
