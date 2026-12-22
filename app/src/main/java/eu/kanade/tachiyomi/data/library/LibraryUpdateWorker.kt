@@ -52,6 +52,7 @@ import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
 import mihon.domain.source.interactor.UpdateMangaFromRemote
+import mihon.feature.cloudflare.CloudflareChallenges
 import mihon.feature.secretarea.SecretArea
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.getAndSet
@@ -120,6 +121,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
     @Inject private lateinit var refreshTracks: RefreshTracks
 
+    @Inject private lateinit var cloudflareChallenges: CloudflareChallenges
+
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
     override suspend fun doWork(): Result {
@@ -147,6 +150,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         addMangaToQueue(categoryId)
 
         return withContext(Dispatchers.IO) {
+            cloudflareChallenges.startBackgroundWork()
             try {
                 updateChapterList()
                 Result.success()
@@ -159,6 +163,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                     Result.failure()
                 }
             } finally {
+                cloudflareChallenges.finishBackgroundWork()
                 notifier.cancelProgressNotification()
             }
         }
@@ -362,6 +367,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                 errorFile.getUriCompat(context),
             )
         }
+
+        notifier.showCloudflareChallengesNotification(cloudflareChallenges.keptChallenges())
     }
 
     /**

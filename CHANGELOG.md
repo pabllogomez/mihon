@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Added
+- When a site behind Cloudflare asks you to tick a box, the check opens right away and the app carries on once you're through; sites a library update couldn't reach because of it are listed in a notification at the end ([@pabllogomez](https://github.com/pabllogomez))
 
 ## [v0.25.0] - 2026-12-13
 ### Added

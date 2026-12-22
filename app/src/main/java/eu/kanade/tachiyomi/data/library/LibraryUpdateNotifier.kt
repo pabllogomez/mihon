@@ -30,6 +30,8 @@ import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.notify
+import mihon.feature.cloudflare.CloudflareChallenge
+import mihon.feature.cloudflare.CloudflareChallengeActivity
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
@@ -172,6 +174,37 @@ class LibraryUpdateNotifier(
             setSmallIcon(R.drawable.ic_mihon)
 
             setContentIntent(NotificationReceiver.openErrorLogPendingActivity(context, uri))
+        }
+    }
+
+    /** Lists the sites whose challenges kept the update from reaching them, opening them to be solved. */
+    fun showCloudflareChallengesNotification(challenges: List<CloudflareChallenge>) {
+        if (challenges.isEmpty()) return
+
+        context.notify(
+            Notifications.ID_LIBRARY_CLOUDFLARE,
+            Notifications.CHANNEL_LIBRARY_ERROR,
+        ) {
+            setContentTitle(
+                context.pluralStringResource(
+                    MR.plurals.notification_cloudflare_challenges,
+                    challenges.size,
+                    challenges.size,
+                ),
+            )
+            setContentText(context.stringResource(MR.strings.notification_cloudflare_challenges_text))
+            setSmallIcon(R.drawable.ic_mihon)
+            setAutoCancel(true)
+
+            val intent = CloudflareChallengeActivity.newIntent(context, challenges)
+            setContentIntent(
+                PendingIntent.getActivity(
+                    context,
+                    Notifications.ID_LIBRARY_CLOUDFLARE,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
         }
     }
 

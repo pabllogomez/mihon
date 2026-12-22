@@ -43,6 +43,7 @@ import mihon.core.metro.IsDebugBuild
 import mihon.data.cache.ChapterCache
 import mihon.domain.extension.interactor.GetExtensionStoreCountAsFlow
 import mihon.domain.extension.repository.ExtensionStoreRepository
+import mihon.feature.cloudflare.CloudflareChallenges
 import mihon.feature.secretarea.SecretArea
 import nl.adaptivity.xmlutil.serialization.XML
 import tachiyomi.domain.backup.service.BackupPreferences
@@ -111,6 +112,7 @@ interface AppGraph : ViewModelGraph {
     val protoBuf: ProtoBuf
     val xml: XML
     val networkHelper: NetworkHelper
+    val cloudflareChallenges: CloudflareChallenges
     val javaScriptEngine: JavaScriptEngine
 
     val getFavorites: GetFavorites

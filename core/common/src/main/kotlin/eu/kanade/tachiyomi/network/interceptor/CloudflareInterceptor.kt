@@ -36,6 +36,7 @@ import kotlin.concurrent.write
 class CloudflareInterceptor(
     private val context: Context,
     private val cookieManager: AndroidCookieJar,
+    private val challengeSolver: CloudflareChallengeSolver,
     scope: CoroutineScope,
     defaultUserAgentProvider: () -> String,
 ) : WebViewInterceptor(context, scope, defaultUserAgentProvider) {
@@ -126,6 +127,8 @@ class CloudflareInterceptor(
         val useIsolatedWorld = WebViewFeature.isFeatureSupported(WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD)
 
         var challengeFound = false
+        var needsPerson = false
+        var userAgent = ""
         var cloudflareBypassed = false
         var challengeFailed = false
         var isRenderProcessGone = false
@@ -143,11 +146,15 @@ class CloudflareInterceptor(
 
         executor.execute {
             webview = createWebView(originalRequest)
+            userAgent = webview.settings.userAgentString
 
             fun onChallengeEvent(event: String) {
                 when (event) {
-                    // The challenge cannot be solved non-interactively, abort.
-                    "interactiveBegin" -> latch.countDown()
+                    // The challenge cannot be solved non-interactively, so it's left to the person
+                    "interactiveBegin" -> {
+                        needsPerson = true
+                        latch.countDown()
+                    }
                     "fail" -> {
                         challengeFailed = true
                         latch.countDown()
@@ -253,6 +260,11 @@ class CloudflareInterceptor(
                 }
                 destroy()
             }
+        }
+
+        if (!cloudflareBypassed && needsPerson) {
+            cloudflareBypassed = challengeSolver.solve(challengeUrl, userAgent) &&
+                isCleared(originalRequest.url, originalClearance)
         }
 
         // Throw exception if we failed to bypass Cloudflare

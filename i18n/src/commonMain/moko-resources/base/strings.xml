@@ -1252,4 +1252,10 @@
     <string name="pref_page_curl_summary">Pages bend over as they turn, following your finger, instead of sliding. Left to right and right to left reading only</string>
     <string name="fork_feature_page_curl_title">Turn pages like paper</string>
     <string name="fork_feature_page_curl_how">Turn on Settings › Reader › “Turn pages like paper”, or check it in the reader’s settings. In left to right and right to left reading, pages then bend over as they turn, following your finger, the same way the cover turns when a chapter opens. Tapping to turn shows it too while page transitions are on.</string>
+    <string name="cloudflare_challenge_title">Site check</string>
+    <string name="cloudflare_challenge_hint">This site wants to make sure you’re a person. Tick the box below, and this screen closes by itself once you’re through.</string>
+    <string name="cloudflare_challenges_done">Sites checked. Update your library again to get their chapters.</string>
+    <string name="notification_cloudflare_challenges_text">Tap to check them, then update again</string>
+    <string name="fork_feature_cloudflare_title">Get past site checks</string>
+    <string name="fork_feature_cloudflare_how">When a site behind Cloudflare asks you to tick a box, the app opens the check right away so you can tick it, and carries on by itself afterwards. During a library update it doesn’t interrupt you: a notification at the end lists the sites to check.</string>
 </resources>

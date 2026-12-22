@@ -164,4 +164,8 @@
         <item quantity="one">%1$d non-library entry in database</item>
         <item quantity="other">%1$d non-library entries in database</item>
     </plurals>
+    <plurals name="notification_cloudflare_challenges">
+        <item quantity="one">%1$d site needs a check</item>
+        <item quantity="other">%1$d sites need a check</item>
+    </plurals>
 </resources>

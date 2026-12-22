@@ -1071,4 +1071,10 @@
     <string name="pref_page_curl_summary">As páginas se dobram ao virar, acompanhando o dedo, em vez de deslizar. Só na leitura da esquerda para a direita e da direita para a esquerda</string>
     <string name="fork_feature_page_curl_title">Virar as páginas como papel</string>
     <string name="fork_feature_page_curl_how">Ligue Configurações › Leitor › “Virar páginas como papel”, ou marque nas configurações do leitor. Na leitura da esquerda para a direita e da direita para a esquerda, as páginas passam a se dobrar ao virar, acompanhando o dedo, do mesmo jeito que a capa vira ao abrir um capítulo. Tocar para virar também mostra o efeito, se as transições de página estiverem ligadas.</string>
+    <string name="cloudflare_challenge_title">Verificação do site</string>
+    <string name="cloudflare_challenge_hint">Este site quer confirmar que você é uma pessoa. Marque a caixinha abaixo, e esta tela fecha sozinha quando passar.</string>
+    <string name="cloudflare_challenges_done">Sites verificados. Atualize a biblioteca de novo para buscar os capítulos deles.</string>
+    <string name="notification_cloudflare_challenges_text">Toque para verificar e depois atualize de novo</string>
+    <string name="fork_feature_cloudflare_title">Passar pelas verificações dos sites</string>
+    <string name="fork_feature_cloudflare_how">Quando um site com Cloudflare pede para marcar uma caixinha, o app abre a verificação na hora para você marcar, e depois continua sozinho. Durante a atualização da biblioteca ele não interrompe: no fim, um aviso lista os sites para verificar.</string>
 </resources>
