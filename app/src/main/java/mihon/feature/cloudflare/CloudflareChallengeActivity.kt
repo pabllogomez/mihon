@@ -37,7 +37,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Shows Cloudflare challenges for the person to solve, one after another, closing once they're through all of them.
- * A challenge is through when its site sets the clearance cookie, which the app's requests then share.
+ * A challenge is through when its site sets a new clearance cookie, which the app's requests then share.
  */
 class CloudflareChallengeActivity : BaseActivity() {
 
@@ -63,7 +63,9 @@ class CloudflareChallengeActivity : BaseActivity() {
             val challenge = challenges[index]
 
             LaunchedEffect(index) {
-                while (!isCleared(challenge.url)) delay(CHECK_INTERVAL)
+                // A clearance the site no longer takes may still be around, so only a new one counts
+                val staleClearance = clearance(challenge.url)
+                while (clearance(challenge.url).let { it == null || it == staleClearance }) delay(CHECK_INTERVAL)
                 if (index < challenges.lastIndex) {
                     index++
                 } else {
@@ -118,9 +120,12 @@ class CloudflareChallengeActivity : BaseActivity() {
         super.onDestroy()
     }
 
-    private fun isCleared(url: String): Boolean {
-        val cookies = CookieManager.getInstance().getCookie(url) ?: return false
-        return cookies.split(';').any { it.trim().startsWith("cf_clearance=") }
+    private fun clearance(url: String): String? {
+        val cookies = CookieManager.getInstance().getCookie(url) ?: return null
+        return cookies.split(';')
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("cf_clearance=") }
+            ?.substringAfter('=')
     }
 
     companion object {
