@@ -134,6 +134,12 @@ internal fun GlobalSearchContent(
         null
     }
     val mostChaptersLabel = stringResource(MR.strings.global_search_most_chapters)
+    val latestChapterAt = if (rankedByChapterCount) {
+        items.values.mapNotNull { (it as? SearchItemResult.Success)?.latestChapterAt }.maxOrNull()
+    } else {
+        null
+    }
+    val latestChapterLabel = stringResource(MR.strings.global_search_latest_chapter)
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
@@ -154,6 +160,10 @@ internal fun GlobalSearchContent(
                     modifier = Modifier.animateItem(),
                     highlight = mostChaptersLabel.takeIf {
                         mostChapters != null && (result as? SearchItemResult.Success)?.chapterCount == mostChapters
+                    },
+                    tag = latestChapterLabel.takeIf {
+                        latestChapterAt != null &&
+                            (result as? SearchItemResult.Success)?.latestChapterAt == latestChapterAt
                     },
                 ) {
                     when (result) {

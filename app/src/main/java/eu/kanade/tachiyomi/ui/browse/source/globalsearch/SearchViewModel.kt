@@ -452,9 +452,14 @@ abstract class SearchViewModel(
 
                     if (found.isEmpty()) return@async
                     val closest = SeriesTitleMatch.closest(found, titles) { it.title }
-                    val chapterCount = closest?.let { countChapters(source, it) }
+                    val chapters = closest?.let { fetchChapterSummary(source, it) }
                     if (isActive) {
-                        updateItem(source, SearchItemResult.Success(found.toList(), chapterCount))
+                        val result = SearchItemResult.Success(
+                            result = found.toList(),
+                            chapterCount = chapters?.count,
+                            latestChapterAt = chapters?.latestUploadAt,
+                        )
+                        updateItem(source, result)
                     }
                 }
             }
@@ -467,14 +472,21 @@ abstract class SearchViewModel(
         }
     }
 
-    private suspend fun countChapters(source: Source, manga: Manga): Int? {
+    private class ChapterSummary(val count: Int, val latestUploadAt: Long?)
+
+    private suspend fun fetchChapterSummary(source: Source, manga: Manga): ChapterSummary? {
         return try {
             // A slow source would hold back ordering the results, which waits for every count
             withTimeoutOrNull(CHAPTER_COUNT_TIMEOUT) {
                 withContext(countDispatcher) {
-                    source.getMangaUpdate(manga.toSManga(), emptyList(), fetchDetails = false, fetchChapters = true)
+                    val chapters = source
+                        .getMangaUpdate(manga.toSManga(), emptyList(), fetchDetails = false, fetchChapters = true)
                         .chapters
-                        .distinctChapterCount(manga.title)
+                    ChapterSummary(
+                        count = chapters.distinctChapterCount(manga.title),
+                        // Sources without dates give 0
+                        latestUploadAt = chapters.maxOfOrNull { it.date_upload }?.takeIf { it > 0 },
+                    )
                 }
             }
         } catch (e: CancellationException) {
@@ -585,6 +597,8 @@ sealed interface SearchItemResult {
         val result: List<Manga>,
         /** Chapters of the result that best matches the searched titles, once they're fetched. */
         val chapterCount: Int? = null,
+        /** When the newest of those chapters came out, in epoch milliseconds, if the source dates them. */
+        val latestChapterAt: Long? = null,
         /** False while more titles are searched or the chapters are counted. */
         val isComplete: Boolean = true,
     ) : SearchItemResult {

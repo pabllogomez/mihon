@@ -17,6 +17,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Browse AniList from global search: trending, popular or top rated manga, manhwa and manhua, by type (including webcomics, one-shots and 4-koma), year, genre, tag and status, each one searched in your sources by all its names ([@pabllogomez](https://github.com/pabllogomez))
 - Tapping an author's name searches only the sources that can look up an author, by their author filter, so the results are that author's works ([@pabllogomez](https://github.com/pabllogomez))
 - When a site behind Cloudflare asks you to tick a box, the check opens right away and the app carries on once you're through; sites a library update couldn't reach because of it are listed in a notification at the end ([@pabllogomez](https://github.com/pabllogomez))
+- Global search also tags the source whose newest chapter came out last, next to the one with the most chapters ([@pabllogomez](https://github.com/pabllogomez))
 - Uncheck extensions when installing several at once to leave them out of later bulk installs too ([@pabllogomez](https://github.com/pabllogomez))
 ### Improved
 - A library update also tells you about and downloads the new chapters the other sources linked to a series add, and still checks those sources when the series' own source fails ([@pabllogomez](https://github.com/pabllogomez))

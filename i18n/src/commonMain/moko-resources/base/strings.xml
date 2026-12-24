@@ -1205,6 +1205,7 @@
     <string name="fork_feature_extensions_title">Extensions in bulk</string>
     <string name="fork_feature_extensions_how">From the extensions menu, install several extensions at once by language and content, uninstall several at once, or test the installed ones and remove those that fail.</string>
     <string name="global_search_most_chapters">Most chapters</string>
+    <string name="global_search_latest_chapter">Newest chapter</string>
     <string name="genre_search_chip">Genres</string>
     <string name="genre_search_title">Search by genres</string>
     <string name="genre_search_summary">Only sources that have every genre you check are searched. The number is how many sources offer each genre.</string>

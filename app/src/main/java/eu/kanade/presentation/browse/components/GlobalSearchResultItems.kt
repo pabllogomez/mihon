@@ -36,6 +36,7 @@ fun GlobalSearchResultItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     highlight: String? = null,
+    tag: String? = null,
     content: @Composable () -> Unit,
 ) {
     val highlightModifier = if (highlight != null) {
@@ -69,6 +70,14 @@ fun GlobalSearchResultItem(
                             text = highlight,
                             color = MaterialTheme.colorScheme.primary,
                             textColor = MaterialTheme.colorScheme.onPrimary,
+                            shape = MaterialTheme.shapes.extraSmall,
+                        )
+                    }
+                    if (tag != null) {
+                        Badge(
+                            text = tag,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            textColor = MaterialTheme.colorScheme.onTertiary,
                             shape = MaterialTheme.shapes.extraSmall,
                         )
                     }

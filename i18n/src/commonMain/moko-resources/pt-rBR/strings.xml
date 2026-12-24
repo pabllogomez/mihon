@@ -1024,6 +1024,7 @@
     <string name="fork_feature_extensions_title">Extensões em lote</string>
     <string name="fork_feature_extensions_how">No menu de extensões, instale várias de uma vez por idioma e conteúdo, desinstale várias de uma vez, ou teste as instaladas e remova as que falham.</string>
     <string name="global_search_most_chapters">Mais capítulos</string>
+    <string name="global_search_latest_chapter">Capítulo mais recente</string>
     <string name="genre_search_chip">Gêneros</string>
     <string name="genre_search_title">Buscar por gêneros</string>
     <string name="genre_search_summary">Só são buscadas as fontes que têm todos os gêneros marcados. O número é quantas fontes oferecem cada gênero.</string>
