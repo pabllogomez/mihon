@@ -434,9 +434,6 @@ class MangaViewModel(
             if (manualFetch) {
                 downloadNewChapters(update.newChapters)
             }
-            if (updateChapters) {
-                fetchLinkedChapters(manualFetch)
-            }
         } catch (_: CancellationException) {
             // ignore
         } catch (e: Exception) {
@@ -450,6 +447,10 @@ class MangaViewModel(
             viewModelScope.launch {
                 snackbarHostState.showSnackbar(message = message)
             }
+        }
+        // Also when the entry's own source fails, as its chapters may be elsewhere
+        if (updateChapters) {
+            fetchLinkedChapters(manualFetch)
         }
     }
 

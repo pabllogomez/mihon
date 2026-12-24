@@ -18,6 +18,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Tapping an author's name searches only the sources that can look up an author, by their author filter, so the results are that author's works ([@pabllogomez](https://github.com/pabllogomez))
 - When a site behind Cloudflare asks you to tick a box, the check opens right away and the app carries on once you're through; sites a library update couldn't reach because of it are listed in a notification at the end ([@pabllogomez](https://github.com/pabllogomez))
 - Uncheck extensions when installing several at once to leave them out of later bulk installs too ([@pabllogomez](https://github.com/pabllogomez))
+### Improved
+- A library update also tells you about and downloads the new chapters the other sources linked to a series add, and still checks those sources when the series' own source fails ([@pabllogomez](https://github.com/pabllogomez))
 ### Fixed
 - Clearing a site's cookies also clears the ones set for the whole site, such as Cloudflare's, which stayed behind before ([@pabllogomez](https://github.com/pabllogomez))
 

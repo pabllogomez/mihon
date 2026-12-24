@@ -58,8 +58,10 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.model.Category
+import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.NoChaptersException
+import tachiyomi.domain.chapter.service.missingChaptersFromLinked
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_CHARGING
@@ -106,6 +108,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     @Inject private lateinit var getManga: GetManga
 
     @Inject private lateinit var getLinkedManga: GetLinkedManga
+
+    @Inject private lateinit var getChaptersByMangaId: GetChaptersByMangaId
 
     @Inject private lateinit var fetchInterval: FetchInterval
 
@@ -303,31 +307,33 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                     manga,
                                     secretMangaIds,
                                 ) {
+                                    suspend fun addNewChapters(chaptersManga: Manga, newChapters: List<Chapter>) {
+                                        if (newChapters.isEmpty()) return
+                                        // The library entry's settings decide, also for chapters a linked entry adds
+                                        val chaptersToDownload = filterChaptersForDownload.await(manga, newChapters)
+
+                                        if (chaptersToDownload.isNotEmpty()) {
+                                            downloadChapters(chaptersManga, chaptersToDownload)
+                                            hasDownloads.store(true)
+                                        }
+
+                                        if (manga.id !in secretMangaIds) {
+                                            // Sources update concurrently, and getAndSet is a separate read and write
+                                            synchronized(libraryPreferences.newUpdatesCount) {
+                                                libraryPreferences.newUpdatesCount.getAndSet {
+                                                    it + newChapters.size
+                                                }
+                                            }
+
+                                            // Convert to the manga that contains new chapters
+                                            newUpdates.add(chaptersManga to newChapters.toTypedArray())
+                                        }
+                                    }
+
                                     try {
                                         val newChapters = updateManga(manga, updateDetails, fetchWindow)
                                             .sortedByDescending { it.sourceOrder }
-
-                                        if (newChapters.isNotEmpty()) {
-                                            val chaptersToDownload = filterChaptersForDownload.await(manga, newChapters)
-
-                                            if (chaptersToDownload.isNotEmpty()) {
-                                                downloadChapters(manga, chaptersToDownload)
-                                                hasDownloads.store(true)
-                                            }
-
-                                            if (manga.id !in secretMangaIds) {
-                                                // Sources update concurrently, and getAndSet is a separate read and
-                                                // write
-                                                synchronized(libraryPreferences.newUpdatesCount) {
-                                                    libraryPreferences.newUpdatesCount.getAndSet {
-                                                        it + newChapters.size
-                                                    }
-                                                }
-
-                                                // Convert to the manga that contains new chapters
-                                                newUpdates.add(manga to newChapters.toTypedArray())
-                                            }
-                                        }
+                                        addNewChapters(manga, newChapters)
                                     } catch (e: Throwable) {
                                         val errorMessage = when (e) {
                                             is NoChaptersException -> context.stringResource(
@@ -340,6 +346,11 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                             else -> e.message
                                         }
                                         failedUpdates.add(manga to errorMessage)
+                                    }
+
+                                    // Also when the entry's own source fails, as its chapters may be elsewhere
+                                    updateLinkedManga(manga, fetchWindow).forEach { (linkedManga, filledIn) ->
+                                        addNewChapters(linkedManga, filledIn.sortedByDescending { it.sourceOrder })
                                     }
                                 }
                             }
@@ -413,13 +424,39 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         )
             .getOrThrow()
 
-        // A linked entry that fails to update shouldn't fail the entry it fills in
-        getLinkedManga.await(manga.id).forEach { linkedManga ->
-            updateMangaFromRemote(manga = linkedManga, updateChapters = true, fetchWindow = fetchWindow)
-                .onFailure { logcat(LogPriority.WARN, it) { "Failed to update linked entry ${linkedManga.id}" } }
-        }
-
         return if (update.manga.favorite) update.newChapters else emptyList()
+    }
+
+    /**
+     * Updates the same series in the other sources linked to [manga].
+     *
+     * @return the new chapters of each linked entry that fill in a number neither [manga] nor an earlier linked
+     * entry has, as only those show in the entry.
+     */
+    private suspend fun updateLinkedManga(
+        manga: Manga,
+        fetchWindow: ClosedRange<Instant>,
+    ): List<Pair<Manga, List<Chapter>>> {
+        val linkedManga = getLinkedManga.await(manga.id)
+        if (linkedManga.isEmpty()) return emptyList()
+
+        val newChapterIds = linkedManga.flatMap { linked ->
+            // A linked entry that fails to update shouldn't stop the others
+            updateMangaFromRemote(manga = linked, updateChapters = true, fetchWindow = fetchWindow)
+                .onFailure { logcat(LogPriority.WARN, it) { "Failed to update linked entry ${linked.id}" } }
+                .getOrNull()
+                ?.newChapters
+                .orEmpty()
+                .map { it.id }
+        }
+            .toSet()
+        if (newChapterIds.isEmpty()) return emptyList()
+
+        val filledIn = missingChaptersFromLinked(
+            chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true),
+            linkedChapters = linkedManga.map { getChaptersByMangaId.await(it.id, applyScanlatorFilter = true) },
+        )
+        return linkedManga.zip(filledIn) { linked, chapters -> linked to chapters.filter { it.id in newChapterIds } }
     }
 
     private suspend fun withUpdateNotification(
