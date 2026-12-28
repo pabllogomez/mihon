@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Added
+- Favorite scanlation groups with the heart next to them on an entry, and find their works again from “Favorite scans” in global search ([@pabllogomez](https://github.com/pabllogomez))
 
 ## [v0.27.0] - 2026-12-28
 ### Added

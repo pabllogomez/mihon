@@ -73,6 +73,9 @@ class SourcePreferences(
         emptySet(),
     )
 
+    /** Scanlation groups as their name, then a tab and their MangaDex id when known. */
+    val favoriteScanGroups: Preference<Set<String>> = preferenceStore.getStringSet("favorite_scan_groups", emptySet())
+
     val extensionUpdatesCount: Preference<Int> = preferenceStore.getInt("ext_updates_count", 0)
 
     val trustedExtensions: Preference<Set<String>> = preferenceStore.getStringSet(

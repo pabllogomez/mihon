@@ -47,6 +47,7 @@ import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import mihon.feature.anilistbrowse.AniListBrowseScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
+import mihon.feature.scangroups.FavoriteScanGroupsScreen
 import mihon.feature.support.SupportUsScreen
 import mihon.feature.trackerimport.TrackerImportScreen
 import mihon.feature.tracklibrary.TrackLibraryScreen
@@ -102,6 +103,10 @@ fun EntryProviderScope<NavKey>.appEntries() {
 
     entry<AniListBrowseRoute> {
         AniListBrowseScreen()
+    }
+
+    entry<FavoriteScanGroupsRoute> {
+        FavoriteScanGroupsScreen()
     }
 
     entry<BrowseSourceRoute> { route ->

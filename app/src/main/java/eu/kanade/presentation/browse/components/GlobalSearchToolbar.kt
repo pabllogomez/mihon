@@ -31,6 +31,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.Explore
+import mihon.icons.materialsymbols.rounded.Favorite
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Keep
 import mihon.icons.materialsymbols.rounded.TravelExplore
@@ -62,6 +63,7 @@ fun GlobalSearchToolbar(
     onClickGenres: (() -> Unit)? = null,
     author: AuthorSearch? = null,
     onClickAniList: (() -> Unit)? = null,
+    onClickFavoriteScanGroups: (() -> Unit)? = null,
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         Box {
@@ -124,7 +126,25 @@ fun GlobalSearchToolbar(
                         Text(text = stringResource(MR.strings.anilist_browse_button))
                     },
                 )
-
+            }
+            if (onClickFavoriteScanGroups != null) {
+                FilterChip(
+                    selected = false,
+                    onClick = onClickFavoriteScanGroups,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Favorite,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(FilterChipDefaults.IconSize),
+                        )
+                    },
+                    label = {
+                        Text(text = stringResource(MR.strings.favorite_scan_groups))
+                    },
+                )
+            }
+            if (onClickAniList != null || onClickFavoriteScanGroups != null) {
                 VerticalDivider(modifier = Modifier.height(FilterChipDefaults.Height))
             }
 

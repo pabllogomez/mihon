@@ -98,6 +98,7 @@ fun MangaScreen(
 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val groupWorks by viewModel.groupWorks.collectAsStateWithLifecycle()
+    val favoriteScanGroupKeys by viewModel.favoriteScanGroupKeys.collectAsStateWithLifecycle()
 
     LaunchedEffect(groupWorks) {
         val target = groupWorks ?: return@LaunchedEffect
@@ -286,7 +287,9 @@ fun MangaScreen(
         is MangaViewModel.Dialog.Scanlators -> {
             ScanlatorsDialog(
                 step = dialog.step,
+                favoriteKeys = favoriteScanGroupKeys,
                 onGroupClick = viewModel::openScanlatorGroup,
+                onToggleFavorite = viewModel::toggleFavoriteScanGroup,
                 onDismissRequest = onDismissRequest,
             )
         }

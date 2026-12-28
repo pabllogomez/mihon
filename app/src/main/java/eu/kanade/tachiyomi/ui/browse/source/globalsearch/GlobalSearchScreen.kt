@@ -11,6 +11,7 @@ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.browse.GlobalSearchScreen
 import mihon.core.navigation.AniListBrowseRoute
 import mihon.core.navigation.BrowseSourceRoute
+import mihon.core.navigation.FavoriteScanGroupsRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -69,6 +70,7 @@ fun GlobalSearchScreen(
             onChooseSeries = viewModel::onSeriesChosen,
             onClickGenres = viewModel::openGenresDialog,
             onClickAniList = { navigator.push(AniListBrowseRoute) },
+            onClickFavoriteScanGroups = { navigator.push(FavoriteScanGroupsRoute) },
             onSearchGenres = viewModel::searchGenres,
             onDismissDialog = viewModel::clearDialog,
             onClickSource = {

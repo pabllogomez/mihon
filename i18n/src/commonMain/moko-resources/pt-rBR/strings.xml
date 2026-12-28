@@ -1190,4 +1190,10 @@
     <string name="scanlator_groups_error">Não foi possível carregar as scans ou as obras do grupo</string>
     <string name="fork_feature_scanlator_groups_title">Ver as outras obras de um grupo de scans</string>
     <string name="fork_feature_scanlator_groups_how">Na tela de uma obra, toque na lupa no topo para ver os grupos de scans dela. Tocando num grupo, abre a busca da fonte MangaDex com todas as obras que aquele grupo traduz. Em obras do MangaDex os grupos vêm do próprio MangaDex; nas outras, são procurados pelo nome.</string>
+    <string name="scan_group_favorite">Favoritar este grupo</string>
+    <string name="scan_group_unfavorite">Tirar este grupo dos favoritos</string>
+    <string name="favorite_scan_groups">Scans favoritas</string>
+    <string name="favorite_scan_groups_empty">Nenhuma scan favorita ainda. Na tela de uma obra, toque na lupa no topo e no coração ao lado de um grupo.</string>
+    <string name="fork_feature_favorite_scan_groups_title">Scans favoritas</string>
+    <string name="fork_feature_favorite_scan_groups_how">Na tela de uma obra, toque na lupa no topo e no coração ao lado de um grupo de scans. As favoritas ficam em “Scans favoritas”, na busca global; tocando numa, abre todas as obras que ela traduz na fonte MangaDex.</string>
 </resources>

@@ -55,6 +55,9 @@ data object TrackLibraryRoute : NavKey
 data object AniListBrowseRoute : NavKey
 
 @Serializable
+data object FavoriteScanGroupsRoute : NavKey
+
+@Serializable
 data class BrowseSourceRoute(
     val sourceId: Long,
     val listingQuery: String?,

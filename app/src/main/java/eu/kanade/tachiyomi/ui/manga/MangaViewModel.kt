@@ -61,6 +61,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -72,6 +73,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -91,6 +93,12 @@ import mihon.domain.manga.interactor.FindRelatedWorks
 import mihon.domain.manga.interactor.MergeIntoLibraryManga
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import mihon.domain.track.interactor.SearchAlternativeTitles
+import mihon.feature.scangroups.FavoriteScanGroups
+import mihon.feature.scangroups.FindScanGroupWorks
+import mihon.feature.scangroups.GroupWorks
+import mihon.feature.scangroups.GroupWorksResult
+import mihon.feature.scangroups.ScanlatorsError
+import mihon.feature.scangroups.key
 import mihon.feature.secretarea.SecretArea
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
@@ -150,6 +158,8 @@ class MangaViewModel(
     private val findMissingChapters: FindMissingChapters,
     private val findChapterVolumes: FindChapterVolumes,
     private val findRelatedWorks: FindRelatedWorks,
+    private val findScanGroupWorks: FindScanGroupWorks,
+    private val favoriteScanGroups: FavoriteScanGroups,
     private val mangaDex: MangaDex,
     private val mergeIntoLibraryManga: MergeIntoLibraryManga,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
@@ -218,6 +228,10 @@ class MangaViewModel(
 
     private val _groupWorks = MutableStateFlow<GroupWorks?>(null)
     val groupWorks: StateFlow<GroupWorks?> = _groupWorks
+
+    val favoriteScanGroupKeys = favoriteScanGroups.subscribe()
+        .map { groups -> groups.mapTo(HashSet()) { it.key } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptySet())
 
     private val isRefreshingData = MutableStateFlow(false)
 
@@ -1448,29 +1462,18 @@ class MangaViewModel(
         scanlatorsJob?.cancel()
         dialog.value = Dialog.Scanlators(ScanlatorsStep.Resolving(group))
         scanlatorsJob = viewModelScope.launch(Dispatchers.IO) {
-            val targetSource = findMangaDexSource(current.source)
-            if (targetSource == null) {
-                updateScanlatorsStep(ScanlatorsStep.Failed(ScanlatorsError.SOURCE_MISSING))
-                return@launch
+            when (val result = findScanGroupWorks.await(group, current.source)) {
+                is GroupWorksResult.Failed -> updateScanlatorsStep(ScanlatorsStep.Failed(result.reason))
+                is GroupWorksResult.Found -> {
+                    dialog.update { if (it is Dialog.Scanlators) null else it }
+                    _groupWorks.value = result.works
+                }
             }
-            var lookupFailed = false
-            val groupId = group.id ?: try {
-                mangaDex.findGroup(group.name)?.id
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logcat(LogPriority.WARN, e) { "Couldn't find the scanlator group ${group.name} on MangaDex" }
-                lookupFailed = true
-                null
-            }
-            if (groupId == null) {
-                val error = if (lookupFailed) ScanlatorsError.LOAD_FAILED else ScanlatorsError.GROUP_NOT_FOUND
-                updateScanlatorsStep(ScanlatorsStep.Failed(error))
-                return@launch
-            }
-            dialog.update { if (it is Dialog.Scanlators) null else it }
-            _groupWorks.value = GroupWorks(targetSource.id, groupId)
         }
+    }
+
+    fun toggleFavoriteScanGroup(group: ScanGroup) {
+        favoriteScanGroups.toggle(group)
     }
 
     fun consumeGroupWorks() {
@@ -1479,16 +1482,6 @@ class MangaViewModel(
 
     private fun updateScanlatorsStep(step: ScanlatorsStep) {
         dialog.update { if (it is Dialog.Scanlators) Dialog.Scanlators(step) else it }
-    }
-
-    private suspend fun findMangaDexSource(current: Source): Source? {
-        val candidates = sourceManager.getAll().filter { it.name == MangaDex.SOURCE_NAME }
-        if (candidates.isEmpty()) return null
-        val disabledSources = sourcePreferences.disabledSources.get()
-        val enabled = candidates.filter { "${it.id}" !in disabledSources }.ifEmpty { candidates }
-        return enabled.firstOrNull { it.id == current.id }
-            ?: enabled.firstOrNull { it.lang == current.lang }
-            ?: enabled.first()
     }
 
     private data class MangaAndChapters(
@@ -1514,20 +1507,12 @@ class MangaViewModel(
         data object Done : OtherSourcesStep
     }
 
-    data class GroupWorks(val sourceId: Long, val groupId: String)
-
     sealed interface ScanlatorsStep {
         data object Loading : ScanlatorsStep
         data class Groups(val groups: List<ScanGroup>) : ScanlatorsStep
         data class Resolving(val group: ScanGroup) : ScanlatorsStep
         data object Empty : ScanlatorsStep
         data class Failed(val reason: ScanlatorsError) : ScanlatorsStep
-    }
-
-    enum class ScanlatorsError {
-        GROUP_NOT_FOUND,
-        SOURCE_MISSING,
-        LOAD_FAILED,
     }
 
     sealed interface State {

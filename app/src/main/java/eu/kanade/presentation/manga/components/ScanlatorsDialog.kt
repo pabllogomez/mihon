@@ -16,9 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
-import eu.kanade.tachiyomi.ui.manga.MangaViewModel.ScanlatorsError
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel.ScanlatorsStep
 import mihon.data.mangadex.ScanGroup
+import mihon.feature.scangroups.ScanlatorsError
+import mihon.feature.scangroups.key
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.components.material.padding
@@ -27,7 +28,9 @@ import tachiyomi.presentation.core.i18n.stringResource
 @Composable
 fun ScanlatorsDialog(
     step: ScanlatorsStep,
+    favoriteKeys: Set<String>,
     onGroupClick: (ScanGroup) -> Unit,
+    onToggleFavorite: (ScanGroup) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     AlertDialog(
@@ -45,7 +48,12 @@ fun ScanlatorsDialog(
                 }
                 ScanlatorsStep.Empty -> Text(text = stringResource(MR.strings.no_scanlators_found))
                 is ScanlatorsStep.Failed -> Text(text = stringResource(step.reason.messageRes))
-                is ScanlatorsStep.Groups -> GroupList(step.groups, onGroupClick)
+                is ScanlatorsStep.Groups -> ScanGroupList(
+                    groups = step.groups,
+                    favoriteKeys = favoriteKeys,
+                    onGroupClick = onGroupClick,
+                    onToggleFavorite = onToggleFavorite,
+                )
             }
         },
         confirmButton = {
@@ -56,26 +64,7 @@ fun ScanlatorsDialog(
     )
 }
 
-@Composable
-private fun GroupList(
-    groups: List<ScanGroup>,
-    onGroupClick: (ScanGroup) -> Unit,
-) {
-    LazyColumn(modifier = Modifier.heightIn(max = 480.dp)) {
-        items(groups, key = { it.name.lowercase() }) { group ->
-            Text(
-                text = group.name,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onGroupClick(group) }
-                    .padding(vertical = MaterialTheme.padding.small),
-            )
-        }
-    }
-}
-
-private val ScanlatorsError.messageRes: StringResource
+internal val ScanlatorsError.messageRes: StringResource
     get() = when (this) {
         ScanlatorsError.GROUP_NOT_FOUND -> MR.strings.scanlator_group_not_found
         ScanlatorsError.SOURCE_MISSING -> MR.strings.mangadex_extension_missing
