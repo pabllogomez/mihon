@@ -1364,4 +1364,11 @@
     <string name="anilist_tag_cyberpunk">Cyberpunk</string>
     <string name="anilist_tag_ninja">Ninja</string>
     <string name="anilist_tag_samurai">Samurai</string>
+    <string name="scanlator_groups">Scanlators of this entry</string>
+    <string name="scanlator_groups_short">Scans</string>
+    <string name="scanlator_group_not_found">Scanlator group not found on MangaDex</string>
+    <string name="mangadex_extension_missing">Install the MangaDex extension to see the works of the group</string>
+    <string name="scanlator_groups_error">Couldn\'t load the scans or the works of the group</string>
+    <string name="fork_feature_scanlator_groups_title">See the other works of a scanlator group</string>
+    <string name="fork_feature_scanlator_groups_how">On an entry, tap the magnifying glass in the top bar to see its scanlation groups. Tapping a group opens the MangaDex source search with every work that group translates. On MangaDex entries the groups come from MangaDex itself; on other entries they are looked up by name.</string>
 </resources>

@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Added
+- On an entry, the magnifying glass in the top bar lists its scanlation groups; tapping a group opens the MangaDex source search with every work that group translates ([@pabllogomez](https://github.com/pabllogomez))
 
 ## [v0.26.1] - 2026-12-24
 ### Added

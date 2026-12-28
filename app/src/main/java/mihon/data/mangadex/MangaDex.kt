@@ -36,6 +36,8 @@ class MangaDex(
 
     data class VolumeCover(val volume: String?, val language: String?, val url: String, val thumbnailUrl: String)
 
+    data class Group(val id: String, val name: String)
+
     /** The series known by one of [titles], or null when none is close enough. */
     suspend fun findSeries(titles: List<String>): Series? {
         titles.take(MAX_SEARCHED_TITLES).forEach { title ->
@@ -111,6 +113,47 @@ class MangaDex(
         return covers
     }
 
+    /** The scanlation groups with chapters of [seriesId] in [language], or in every language when it's null. */
+    suspend fun seriesGroups(seriesId: String, language: String?): List<Group> {
+        val groups = linkedMapOf<String, Group>()
+        var offset = 0
+        var total = Int.MAX_VALUE
+        while (offset < total) {
+            val url = "$API_URL/manga/$seriesId/feed".toHttpUrl().newBuilder()
+                .addQueryParameter("limit", "$FEED_PAGE_SIZE")
+                .addQueryParameter("offset", "$offset")
+                .addQueryParameter("includes[]", "scanlation_group")
+                .apply { language?.let { addQueryParameter("translatedLanguage[]", it) } }
+                .build()
+            val page = get(url)
+            val chapters = page["data"]?.jsonArray.orEmpty()
+            total = page["total"]?.jsonPrimitive?.intOrNull ?: chapters.size
+            chapters.forEach { chapter ->
+                chapter.jsonObject["relationships"]?.jsonArray.orEmpty()
+                    .map { it.jsonObject }
+                    .filter { it["type"]?.jsonPrimitive?.contentOrNull == "scanlation_group" }
+                    .mapNotNull { groupOf(it) }
+                    .filter { it.id != NO_GROUP_ID }
+                    .filter { it.id !in groups }
+                    .forEach { groups[it.id] = it }
+            }
+            if (chapters.isEmpty()) break
+            offset += chapters.size
+        }
+        return groups.values.sortedBy { it.name.lowercase() }
+    }
+
+    /** The group named [name], or null when no group goes by it. */
+    suspend fun findGroup(name: String): Group? {
+        val url = "$API_URL/group".toHttpUrl().newBuilder()
+            .addQueryParameter("name", name)
+            .addQueryParameter("limit", "10")
+            .build()
+        return get(url)["data"]?.jsonArray.orEmpty()
+            .mapNotNull { groupOf(it.jsonObject) }
+            .firstOrNull { it.name.trim().equals(name.trim(), ignoreCase = true) }
+    }
+
     private fun seriesOf(result: JsonObject): Series {
         val attributes = result["attributes"]?.jsonObject
         val titlesByLanguage = attributes?.get("title")?.jsonObject.orEmpty().entries +
@@ -158,6 +201,8 @@ class MangaDex(
     }
 
     companion object {
+        const val SOURCE_NAME = "MangaDex"
+
         // MangaDex sends clients passing as a browser, as the app does by default, to a bot challenge page
         val USER_AGENT = "Mihon-Tankobon/${BuildConfig.VERSION_NAME} (https://github.com/pabllogomez/mihon)"
         private val HEADERS = headersOf("User-Agent", USER_AGENT)
@@ -168,5 +213,19 @@ class MangaDex(
         private const val MAX_SEARCHED_TITLES = 3
         private const val COVERS_PER_PAGE = 100
         private const val MAX_COVERS = 500
+        private const val FEED_PAGE_SIZE = 500
+
+        // "No group" left over from MDv3
+        private const val NO_GROUP_ID = "00e03853-1b96-4f41-9542-c71b8692033b"
+
+        internal fun groupOf(result: JsonObject): Group? {
+            val id = result["id"]?.jsonPrimitive?.contentOrNull ?: return null
+            val name = result["attributes"]?.jsonObject
+                ?.get("name")?.jsonPrimitive?.contentOrNull
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: return null
+            return Group(id, name)
+        }
     }
 }

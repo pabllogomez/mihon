@@ -33,6 +33,7 @@ import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.RelatedWorksDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
+import eu.kanade.presentation.manga.components.ScanlatorsDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
 import eu.kanade.presentation.manga.components.VolumeCoverDialog
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
@@ -96,6 +97,13 @@ fun MangaScreen(
         }
 
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val groupWorks by viewModel.groupWorks.collectAsStateWithLifecycle()
+
+    LaunchedEffect(groupWorks) {
+        val target = groupWorks ?: return@LaunchedEffect
+        viewModel.consumeGroupWorks()
+        navigator.push(BrowseSourceRoute(target.sourceId, "grp:${target.groupId}"))
+    }
 
     val secretArea = remember { context.appGraph.secretArea }
     // Only an open secret area offers the marks, so nothing shows that it exists while it's closed
@@ -178,6 +186,7 @@ fun MangaScreen(
         },
         onTagSearch = { performGenreSearch(navigator, resultEventBus, it, viewModel.source!!) },
         onFilterButtonClicked = viewModel::showSettingsDialog,
+        onScanlatorsClicked = viewModel::showScanlators,
         onOrganizeClicked = viewModel::toggleOrganized,
         onRefresh = viewModel::fetchAllFromSource,
         onContinueReading = { continueReading(context, viewModel.getNextUnreadChapter()) },
@@ -271,6 +280,13 @@ fun MangaScreen(
                     )
                     navigator.push(GlobalSearchRoute(work.title, searchTitles = titles))
                 },
+                onDismissRequest = onDismissRequest,
+            )
+        }
+        is MangaViewModel.Dialog.Scanlators -> {
+            ScanlatorsDialog(
+                step = dialog.step,
+                onGroupClick = viewModel::openScanlatorGroup,
                 onDismissRequest = onDismissRequest,
             )
         }

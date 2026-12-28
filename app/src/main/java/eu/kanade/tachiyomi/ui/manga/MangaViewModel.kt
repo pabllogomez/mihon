@@ -81,6 +81,9 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
+import mihon.data.mangadex.MangaDex
+import mihon.data.mangadex.MangaDexGroups
+import mihon.data.mangadex.ScanGroup
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
 import mihon.domain.manga.interactor.FindChapterVolumes
 import mihon.domain.manga.interactor.FindMissingChapters
@@ -147,6 +150,7 @@ class MangaViewModel(
     private val findMissingChapters: FindMissingChapters,
     private val findChapterVolumes: FindChapterVolumes,
     private val findRelatedWorks: FindRelatedWorks,
+    private val mangaDex: MangaDex,
     private val mergeIntoLibraryManga: MergeIntoLibraryManga,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getAvailableScanlators: GetAvailableScanlators,
@@ -211,6 +215,9 @@ class MangaViewModel(
     private val selectedChapterIds = MutableStateFlow(emptySet<Long>())
 
     private val dialog = MutableStateFlow<Dialog?>(null)
+
+    private val _groupWorks = MutableStateFlow<GroupWorks?>(null)
+    val groupWorks: StateFlow<GroupWorks?> = _groupWorks
 
     private val isRefreshingData = MutableStateFlow(false)
 
@@ -1354,6 +1361,7 @@ class MangaViewModel(
         data object SettingsSheet : Dialog
         data object FullCover : Dialog
         data class RelatedWorks(val kind: RelatedWorksKind, val step: RelatedWorksStep) : Dialog
+        data class Scanlators(val step: ScanlatorsStep) : Dialog
         data class OtherSources(
             val mainLanguage: String? = null,
             val step: OtherSourcesStep = OtherSourcesStep.Idle,
@@ -1366,6 +1374,7 @@ class MangaViewModel(
 
     fun dismissDialog() {
         missingChaptersJob?.cancel()
+        scanlatorsJob?.cancel()
         dialog.value = null
     }
 
@@ -1400,6 +1409,88 @@ class MangaViewModel(
         }
     }
 
+    private var scanlatorsJob: Job? = null
+
+    fun showScanlators() {
+        val current = successState ?: return
+        scanlatorsJob?.cancel()
+        dialog.value = Dialog.Scanlators(ScanlatorsStep.Loading)
+        scanlatorsJob = viewModelScope.launch(Dispatchers.IO) {
+            val seriesId = current.manga.url
+                .takeIf { current.source.name == MangaDex.SOURCE_NAME }
+                ?.let(MangaDexGroups::seriesId)
+            var feedFailed = false
+            val feedGroups = seriesId?.let { id ->
+                try {
+                    mangaDex.seriesGroups(id, MangaDexGroups.feedLanguage(current.source.lang))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logcat(LogPriority.WARN, e) { "Couldn't get the scanlators of ${current.manga.title}" }
+                    feedFailed = true
+                    null
+                }
+            }
+            val groups = feedGroups?.takeIf { it.isNotEmpty() }
+                ?.map { ScanGroup(it.name, it.id) }
+                ?: MangaDexGroups.fromScanlators(current.chapters.map { it.chapter.scanlator })
+            val step = when {
+                groups.isNotEmpty() -> ScanlatorsStep.Groups(groups)
+                feedFailed -> ScanlatorsStep.Failed(ScanlatorsError.LOAD_FAILED)
+                else -> ScanlatorsStep.Empty
+            }
+            updateScanlatorsStep(step)
+        }
+    }
+
+    fun openScanlatorGroup(group: ScanGroup) {
+        val current = successState ?: return
+        scanlatorsJob?.cancel()
+        dialog.value = Dialog.Scanlators(ScanlatorsStep.Resolving(group))
+        scanlatorsJob = viewModelScope.launch(Dispatchers.IO) {
+            val targetSource = findMangaDexSource(current.source)
+            if (targetSource == null) {
+                updateScanlatorsStep(ScanlatorsStep.Failed(ScanlatorsError.SOURCE_MISSING))
+                return@launch
+            }
+            var lookupFailed = false
+            val groupId = group.id ?: try {
+                mangaDex.findGroup(group.name)?.id
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e) { "Couldn't find the scanlator group ${group.name} on MangaDex" }
+                lookupFailed = true
+                null
+            }
+            if (groupId == null) {
+                val error = if (lookupFailed) ScanlatorsError.LOAD_FAILED else ScanlatorsError.GROUP_NOT_FOUND
+                updateScanlatorsStep(ScanlatorsStep.Failed(error))
+                return@launch
+            }
+            dialog.update { if (it is Dialog.Scanlators) null else it }
+            _groupWorks.value = GroupWorks(targetSource.id, groupId)
+        }
+    }
+
+    fun consumeGroupWorks() {
+        _groupWorks.value = null
+    }
+
+    private fun updateScanlatorsStep(step: ScanlatorsStep) {
+        dialog.update { if (it is Dialog.Scanlators) Dialog.Scanlators(step) else it }
+    }
+
+    private suspend fun findMangaDexSource(current: Source): Source? {
+        val candidates = sourceManager.getAll().filter { it.name == MangaDex.SOURCE_NAME }
+        if (candidates.isEmpty()) return null
+        val disabledSources = sourcePreferences.disabledSources.get()
+        val enabled = candidates.filter { "${it.id}" !in disabledSources }.ifEmpty { candidates }
+        return enabled.firstOrNull { it.id == current.id }
+            ?: enabled.firstOrNull { it.lang == current.lang }
+            ?: enabled.first()
+    }
+
     private data class MangaAndChapters(
         val manga: Manga,
         val source: Source,
@@ -1421,6 +1512,22 @@ class MangaViewModel(
         data class ChoosingSeries(val query: String, val series: List<TitleSearchResult>) : OtherSourcesStep
         data class Searching(val searched: Int, val total: Int) : OtherSourcesStep
         data object Done : OtherSourcesStep
+    }
+
+    data class GroupWorks(val sourceId: Long, val groupId: String)
+
+    sealed interface ScanlatorsStep {
+        data object Loading : ScanlatorsStep
+        data class Groups(val groups: List<ScanGroup>) : ScanlatorsStep
+        data class Resolving(val group: ScanGroup) : ScanlatorsStep
+        data object Empty : ScanlatorsStep
+        data class Failed(val reason: ScanlatorsError) : ScanlatorsStep
+    }
+
+    enum class ScanlatorsError {
+        GROUP_NOT_FOUND,
+        SOURCE_MISSING,
+        LOAD_FAILED,
     }
 
     sealed interface State {
