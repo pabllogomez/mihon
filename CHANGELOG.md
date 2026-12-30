@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+## [v0.29.0] - 2026-12-30
 ### Added
 - Open an entry on MangaDex from the WebView button, when MangaDex is enabled in Sources ([@pabllogomez](https://github.com/pabllogomez))
 
