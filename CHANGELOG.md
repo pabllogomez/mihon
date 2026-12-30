@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+## [v0.30.0] - 2026-12-30
 ### Added
 - Turn incognito mode on and off from the glasses button on an entry ([@pabllogomez](https://github.com/pabllogomez))
 ### Changed
