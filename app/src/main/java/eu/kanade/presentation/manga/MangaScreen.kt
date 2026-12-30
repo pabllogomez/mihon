@@ -120,6 +120,8 @@ fun MangaScreen(
     onEditNotesClicked: () -> Unit,
     isSecret: Boolean,
     onToggleSecretClicked: (() -> Unit)?,
+    isIncognito: Boolean,
+    onToggleIncognitoClicked: () -> Unit,
     onOtherSourcesClicked: (() -> Unit)?,
 
     // For bottom action menu
@@ -177,6 +179,8 @@ fun MangaScreen(
             onEditNotesClicked = onEditNotesClicked,
             isSecret = isSecret,
             onToggleSecretClicked = onToggleSecretClicked,
+            isIncognito = isIncognito,
+            onToggleIncognitoClicked = onToggleIncognitoClicked,
             onOtherSourcesClicked = onOtherSourcesClicked,
             onMultiBookmarkClicked = onMultiBookmarkClicked,
             onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
@@ -221,6 +225,8 @@ fun MangaScreen(
             onEditNotesClicked = onEditNotesClicked,
             isSecret = isSecret,
             onToggleSecretClicked = onToggleSecretClicked,
+            isIncognito = isIncognito,
+            onToggleIncognitoClicked = onToggleIncognitoClicked,
             onOtherSourcesClicked = onOtherSourcesClicked,
             onMultiBookmarkClicked = onMultiBookmarkClicked,
             onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
@@ -275,6 +281,8 @@ private fun MangaScreenSmallImpl(
     onEditNotesClicked: () -> Unit,
     isSecret: Boolean,
     onToggleSecretClicked: (() -> Unit)?,
+    isIncognito: Boolean,
+    onToggleIncognitoClicked: () -> Unit,
     onOtherSourcesClicked: (() -> Unit)?,
 
     // For bottom action menu
@@ -335,6 +343,8 @@ private fun MangaScreenSmallImpl(
                 onClickEditNotes = onEditNotesClicked,
                 isSecret = isSecret,
                 onClickToggleSecret = onToggleSecretClicked,
+                isIncognito = isIncognito,
+                onClickToggleIncognito = onToggleIncognitoClicked,
                 actionModeCounter = state.selectedChapters.size,
                 onCancelActionMode = { onAllChapterSelected(false) },
                 onSelectAll = { onAllChapterSelected(true) },
@@ -524,6 +534,8 @@ fun MangaScreenLargeImpl(
     onEditNotesClicked: () -> Unit,
     isSecret: Boolean,
     onToggleSecretClicked: (() -> Unit)?,
+    isIncognito: Boolean,
+    onToggleIncognitoClicked: () -> Unit,
     onOtherSourcesClicked: (() -> Unit)?,
 
     // For bottom action menu
@@ -577,6 +589,8 @@ fun MangaScreenLargeImpl(
                 onClickEditNotes = onEditNotesClicked,
                 isSecret = isSecret,
                 onClickToggleSecret = onToggleSecretClicked,
+                isIncognito = isIncognito,
+                onClickToggleIncognito = onToggleIncognitoClicked,
                 onCancelActionMode = { onAllChapterSelected(false) },
                 actionModeCounter = state.selectedChapters.size,
                 onSelectAll = { onAllChapterSelected(true) },

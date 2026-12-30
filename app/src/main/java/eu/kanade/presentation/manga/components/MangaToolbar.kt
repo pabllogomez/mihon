@@ -18,6 +18,7 @@ import eu.kanade.presentation.components.DownloadDropdownMenu
 import eu.kanade.presentation.manga.DownloadAction
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.Eyeglasses2
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.FlipToBack
 import mihon.icons.materialsymbols.rounded.Search
@@ -41,6 +42,8 @@ fun MangaToolbar(
     onClickEditNotes: () -> Unit,
     isSecret: Boolean,
     onClickToggleSecret: (() -> Unit)?,
+    isIncognito: Boolean,
+    onClickToggleIncognito: () -> Unit,
 
     // For action mode
     actionModeCounter: Int,
@@ -78,6 +81,7 @@ fun MangaToolbar(
             }
 
             val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
+            val incognitoTint = if (isIncognito) MaterialTheme.colorScheme.active else LocalContentColor.current
             AppBarActions(
                 actions = buildList {
                     if (isActionMode) {
@@ -112,6 +116,14 @@ fun MangaToolbar(
                             icon = MaterialSymbols.Rounded.Search,
                             onClick = onClickScanlators,
                             label = stringResource(MR.strings.scanlator_groups_short),
+                        ),
+                    )
+                    add(
+                        AppBar.Action(
+                            title = stringResource(MR.strings.pref_incognito_mode),
+                            icon = MaterialSymbols.Rounded.Eyeglasses2,
+                            iconTint = incognitoTint,
+                            onClick = onClickToggleIncognito,
                         ),
                     )
                     add(

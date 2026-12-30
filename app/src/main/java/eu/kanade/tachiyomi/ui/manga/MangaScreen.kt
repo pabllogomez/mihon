@@ -81,6 +81,7 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
 fun MangaScreen(
@@ -121,6 +122,8 @@ fun MangaScreen(
     val isSecretAreaOpen by remember {
         combine(secretArea.isSetUp, secretArea.isUnlocked) { isSetUp, isUnlocked -> isSetUp && isUnlocked }
     }.collectAsState(initial = false)
+    val basePreferences = remember { context.appGraph.basePreferences }
+    val isIncognito by basePreferences.incognitoMode.collectAsState()
     val isSecret by remember(mangaId) {
         secretArea.secretMangaIds.map { mangaId in it }
     }.collectAsState(initial = false)
@@ -219,6 +222,8 @@ fun MangaScreen(
         onToggleSecretClicked = {
             secretArea.setMangaSecret(successState.manga.id, secret = !isSecret)
         }.takeIf { isSecretAreaOpen },
+        isIncognito = isIncognito,
+        onToggleIncognitoClicked = { basePreferences.incognitoMode.set(!isIncognito) },
         onOtherSourcesClicked = viewModel::showOtherSourcesDialog.takeIf { isHttpSource },
         onMultiBookmarkClicked = viewModel::bookmarkChapters,
         onMultiMarkAsReadClicked = viewModel::markChaptersRead,
