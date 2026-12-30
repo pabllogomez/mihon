@@ -93,6 +93,7 @@ import mihon.domain.manga.interactor.FindRelatedWorks
 import mihon.domain.manga.interactor.MergeIntoLibraryManga
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import mihon.domain.track.interactor.SearchAlternativeTitles
+import mihon.feature.mangadex.FindMangaDexPage
 import mihon.feature.scangroups.FavoriteScanGroups
 import mihon.feature.scangroups.FindScanGroupWorks
 import mihon.feature.scangroups.GroupWorks
@@ -160,6 +161,7 @@ class MangaViewModel(
     private val findRelatedWorks: FindRelatedWorks,
     private val findScanGroupWorks: FindScanGroupWorks,
     private val favoriteScanGroups: FavoriteScanGroups,
+    private val findMangaDexPage: FindMangaDexPage,
     private val mangaDex: MangaDex,
     private val mergeIntoLibraryManga: MergeIntoLibraryManga,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
@@ -232,6 +234,13 @@ class MangaViewModel(
     val favoriteScanGroupKeys = favoriteScanGroups.subscribe()
         .map { groups -> groups.mapTo(HashSet()) { it.key } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptySet())
+
+    /** The enabled MangaDex source, which the WebView button offers to open the entry in. */
+    val mangaDexSourceId: StateFlow<Long?> = flow { emit(findMangaDexPage.enabledSource()?.id) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val mangaDexPage: StateFlow<String?>
+        field = MutableStateFlow<String?>(null)
 
     private val isRefreshingData = MutableStateFlow(false)
 
@@ -1376,6 +1385,7 @@ class MangaViewModel(
         data object FullCover : Dialog
         data class RelatedWorks(val kind: RelatedWorksKind, val step: RelatedWorksStep) : Dialog
         data class Scanlators(val step: ScanlatorsStep) : Dialog
+        data class OpenWebPage(val findingMangaDexPage: Boolean = false) : Dialog
         data class OtherSources(
             val mainLanguage: String? = null,
             val step: OtherSourcesStep = OtherSourcesStep.Idle,
@@ -1389,7 +1399,42 @@ class MangaViewModel(
     fun dismissDialog() {
         missingChaptersJob?.cancel()
         scanlatorsJob?.cancel()
+        mangaDexPageJob?.cancel()
         dialog.value = null
+    }
+
+    fun showOpenWebPage() {
+        dialog.value = Dialog.OpenWebPage()
+    }
+
+    private var mangaDexPageJob: Job? = null
+
+    fun openInMangaDex() {
+        val current = successState ?: return
+        mangaDexPageJob?.cancel()
+        dialog.value = Dialog.OpenWebPage(findingMangaDexPage = true)
+        mangaDexPageJob = viewModelScope.launch(Dispatchers.IO) {
+            val pageUrl = try {
+                findMangaDexPage.await(current.manga, current.linkedManga)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e) { "Couldn't find ${current.manga.title} on MangaDex" }
+                dialog.update { if (it is Dialog.OpenWebPage) null else it }
+                snackbarHostState.showSnackbar(context.stringResource(MR.strings.mangadex_page_failed))
+                return@launch
+            }
+            dialog.update { if (it is Dialog.OpenWebPage) null else it }
+            if (pageUrl != null) {
+                mangaDexPage.value = pageUrl
+            } else {
+                snackbarHostState.showSnackbar(context.stringResource(MR.strings.mangadex_page_not_found))
+            }
+        }
+    }
+
+    fun consumeMangaDexPage() {
+        mangaDexPage.value = null
     }
 
     fun showDeleteChapterDialog(chapters: List<Chapter>) {

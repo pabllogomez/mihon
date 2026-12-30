@@ -1196,4 +1196,10 @@
     <string name="favorite_scan_groups_empty">Nenhuma scan favorita ainda. Na tela de uma obra, toque na lupa no topo e no coração ao lado de um grupo.</string>
     <string name="fork_feature_favorite_scan_groups_title">Scans favoritas</string>
     <string name="fork_feature_favorite_scan_groups_how">Na tela de uma obra, toque na lupa no topo e no coração ao lado de um grupo de scans. As favoritas ficam em “Scans favoritas”, na busca global; tocando numa, abre todas as obras que ela traduz na fonte MangaDex.</string>
+    <string name="open_web_page_source">Página da fonte (%1$s)</string>
+    <string name="mangadex_page_finding">Procurando no MangaDex…</string>
+    <string name="mangadex_page_not_found">A obra não foi encontrada no MangaDex</string>
+    <string name="mangadex_page_failed">Não foi possível buscar no MangaDex</string>
+    <string name="fork_feature_open_in_mangadex_title">Abrir no MangaDex</string>
+    <string name="fork_feature_open_in_mangadex_how">Com o MangaDex ativado nas fontes, toque no globo na tela de uma obra de outra fonte e escolha MangaDex para abrir a mesma obra lá. Segurar o globo continua copiando o link da fonte.</string>
 </resources>

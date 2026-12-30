@@ -1377,4 +1377,10 @@
     <string name="favorite_scan_groups_empty">No favorite scans yet. On an entry, tap the magnifying glass at the top and the heart next to a group.</string>
     <string name="fork_feature_favorite_scan_groups_title">Favorite scans</string>
     <string name="fork_feature_favorite_scan_groups_how">On an entry, tap the magnifying glass at the top and the heart next to a scanlation group. Your favorite scans are listed under “Favorite scans” in global search; tapping one opens every work it translates in the MangaDex source.</string>
+    <string name="open_web_page_source">Source page (%1$s)</string>
+    <string name="mangadex_page_finding">Looking for it on MangaDex…</string>
+    <string name="mangadex_page_not_found">This entry wasn\'t found on MangaDex</string>
+    <string name="mangadex_page_failed">Couldn\'t search MangaDex</string>
+    <string name="fork_feature_open_in_mangadex_title">Open on MangaDex</string>
+    <string name="fork_feature_open_in_mangadex_how">With MangaDex enabled in Sources, tap the globe on an entry from another source and choose MangaDex to open the same series there. Long-pressing still copies the source\'s link.</string>
 </resources>

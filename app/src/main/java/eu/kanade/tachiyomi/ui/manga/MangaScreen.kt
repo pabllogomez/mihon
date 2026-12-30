@@ -31,6 +31,7 @@ import eu.kanade.presentation.manga.MangaScreen
 import eu.kanade.presentation.manga.OtherSourcesDialog
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
+import eu.kanade.presentation.manga.components.OpenWebPageDialog
 import eu.kanade.presentation.manga.components.RelatedWorksDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.ScanlatorsDialog
@@ -71,6 +72,7 @@ import mihon.core.navigation.MigrationConfigRoute
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.TrackInfoDialogRoute
 import mihon.core.navigation.WebViewRoute
+import mihon.data.mangadex.MangaDex
 import mihon.domain.track.interactor.SearchAlternativeTitles
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import mihon.presentation.core.util.isTabletUi
@@ -99,6 +101,14 @@ fun MangaScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val groupWorks by viewModel.groupWorks.collectAsStateWithLifecycle()
     val favoriteScanGroupKeys by viewModel.favoriteScanGroupKeys.collectAsStateWithLifecycle()
+    val mangaDexSourceId by viewModel.mangaDexSourceId.collectAsStateWithLifecycle()
+    val mangaDexPage by viewModel.mangaDexPage.collectAsStateWithLifecycle()
+
+    LaunchedEffect(mangaDexPage) {
+        val pageUrl = mangaDexPage ?: return@LaunchedEffect
+        viewModel.consumeMangaDexPage()
+        navigator.push(WebViewRoute(url = pageUrl, initialTitle = viewModel.manga?.title, sourceId = mangaDexSourceId))
+    }
 
     LaunchedEffect(groupWorks) {
         val target = groupWorks ?: return@LaunchedEffect
@@ -159,11 +169,11 @@ fun MangaScreen(
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         },
         onWebViewClicked = {
-            openMangaInWebView(
-                navigator,
-                viewModel.manga,
-                viewModel.source,
-            )
+            if (mangaDexSourceId != null && successState.source.name != MangaDex.SOURCE_NAME) {
+                viewModel.showOpenWebPage()
+            } else {
+                openMangaInWebView(navigator, viewModel.manga, viewModel.source)
+            }
         }.takeIf { isHttpSource },
         onWebViewLongClicked = {
             copyMangaUrl(
@@ -290,6 +300,18 @@ fun MangaScreen(
                 favoriteKeys = favoriteScanGroupKeys,
                 onGroupClick = viewModel::openScanlatorGroup,
                 onToggleFavorite = viewModel::toggleFavoriteScanGroup,
+                onDismissRequest = onDismissRequest,
+            )
+        }
+        is MangaViewModel.Dialog.OpenWebPage -> {
+            OpenWebPageDialog(
+                sourceName = successState.source.name,
+                findingMangaDexPage = dialog.findingMangaDexPage,
+                onOpenSourcePage = {
+                    onDismissRequest()
+                    openMangaInWebView(navigator, viewModel.manga, viewModel.source)
+                },
+                onOpenMangaDexPage = viewModel::openInMangaDex,
                 onDismissRequest = onDismissRequest,
             )
         }
