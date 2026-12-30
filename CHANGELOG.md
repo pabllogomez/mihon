@@ -13,6 +13,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 ### Added
 - Turn incognito mode on and off from the glasses button on an entry ([@pabllogomez](https://github.com/pabllogomez))
+### Changed
+- Genre search joins the names sources spell differently, such as Erotic and Erótico, and searches every source that has at least one of the checked genres instead of only those with all of them ([@pabllogomez](https://github.com/pabllogomez))
 
 ## [v0.29.0] - 2026-12-30
 ### Added

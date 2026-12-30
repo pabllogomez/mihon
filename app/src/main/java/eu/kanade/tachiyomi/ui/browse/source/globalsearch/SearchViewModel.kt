@@ -32,6 +32,7 @@ import mihon.domain.manga.interactor.SeriesTitleMatch
 import mihon.domain.manga.interactor.distinctChapterCount
 import mihon.domain.manga.model.toDomainManga
 import mihon.domain.track.interactor.SearchAlternativeTitles
+import mihon.feature.genresearch.GenreKey
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.interactor.GetManga
@@ -230,11 +231,19 @@ abstract class SearchViewModel(
                 .awaitAll()
             val genres = sourceGenres
                 .flatten()
-                .groupBy { (name, _) -> name.lowercase() }
-                .map { (_, sourceGenres) ->
+                .groupBy { (name, _) -> GenreKey.of(name) }
+                .map { (key, namedGenres) ->
+                    // The spelling most sources use first, and the earlier source's on a tie, which is a pinned one
+                    val spellings = namedGenres
+                        .groupBy { (name, _) -> name.lowercase() }
+                        .values
+                        .sortedByDescending { it.size }
+                        .map { it.first().first }
                     GenreOption(
-                        name = sourceGenres.first().first,
-                        sourceCount = sourceGenres.distinctBy { (_, sourceId) -> sourceId }.size,
+                        key = key,
+                        name = spellings.first(),
+                        otherNames = spellings.drop(1),
+                        sourceCount = namedGenres.distinctBy { (_, sourceId) -> sourceId }.size,
                     )
                 }
                 .sortedBy { it.name.lowercase() }
@@ -251,7 +260,10 @@ abstract class SearchViewModel(
         }
     }
 
-    /** Lists every source that has all of [genres] with its entries in all of them. */
+    /**
+     * Lists the entries of every source that has any of [genres], in all of the ones it has: requiring every genre
+     * would leave out most sources, as they each name and offer different ones.
+     */
     fun searchGenres(genres: List<String>) {
         // So searching the same text again afterwards isn't taken for the search already shown
         lastQuery = null
@@ -268,12 +280,10 @@ abstract class SearchViewModel(
 
         searchJob?.cancel()
         searchJob = viewModelScope.launch(Dispatchers.IO) {
+            val genreKeys = genres.mapTo(HashSet(), GenreKey::of)
             val sourceFilters = getSelectedSources()
-                .filter { source ->
-                    val names = source.genreNames()
-                    genres.all { genre -> names.any { it.equals(genre, ignoreCase = true) } }
-                }
-                .mapNotNull { source -> source.filtersWithGenres(genres)?.let { filters -> source to filters } }
+                .filter { source -> source.genreNames().any { GenreKey.of(it) in genreKeys } }
+                .mapNotNull { source -> source.filtersWithGenres(genreKeys)?.let { filters -> source to filters } }
             searchWithFilters(sourceFilters)
         }
     }
@@ -358,15 +368,20 @@ abstract class SearchViewModel(
         }
     }
 
-    /** The source's filters with every one of [genres] picked, or null when it lacks one of them. */
-    private fun Source.filtersWithGenres(genres: List<String>): FilterList? {
+    /** The source's filters with each of [genreKeys] it offers picked, or null when it offers none. */
+    private fun Source.filtersWithGenres(genreKeys: Set<String>): FilterList? {
         val filters = getFilterListOrNull() ?: return null
-        val genreFilters = genreFilters(filters)
-        genres.forEach { genre ->
-            when (val filter = genreFilters.find { it.name.trim().equals(genre, ignoreCase = true) }) {
+        val matchingFilters = genreFilters(filters)
+            .groupBy { GenreKey.of(it.name) }
+            .filterKeys { it in genreKeys }
+            .values
+            .map { it.first() }
+        if (matchingFilters.isEmpty()) return null
+        matchingFilters.forEach { filter ->
+            when (filter) {
                 is Filter.TriState -> filter.state = Filter.TriState.STATE_INCLUDE
                 is Filter.CheckBox -> filter.state = true
-                else -> return null
+                else -> {}
             }
         }
         return filters
@@ -576,7 +591,11 @@ data class AuthorSearch(
 
 @Immutable
 data class GenreOption(
+    /** What every name of the genre has in common, from [mihon.feature.genresearch.GenreKey]. */
+    val key: String,
     val name: String,
+    /** How other sources spell it. */
+    val otherNames: List<String>,
     /** How many of the searched sources offer it. */
     val sourceCount: Int,
 )

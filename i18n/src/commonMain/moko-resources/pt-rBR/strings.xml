@@ -1027,12 +1027,12 @@
     <string name="global_search_latest_chapter">Capítulo mais recente</string>
     <string name="genre_search_chip">Gêneros</string>
     <string name="genre_search_title">Buscar por gêneros</string>
-    <string name="genre_search_summary">Só são buscadas as fontes que têm todos os gêneros marcados. O número é quantas fontes oferecem cada gênero.</string>
+    <string name="genre_search_summary">Toda fonte que tiver pelo menos um dos gêneros marcados é buscada com os que ela tiver. Nomes que as fontes escrevem diferente, como Erótico e Erotica, viram um só. O número é quantas fontes oferecem cada gênero.</string>
     <string name="genre_search_filter">Filtrar gêneros</string>
     <string name="genre_search_none">Nenhuma dessas fontes oferece gêneros para buscar</string>
     <string name="genre_search_searching">Gêneros: %s</string>
     <string name="fork_feature_genre_search_title">Buscar por gêneros em todas as fontes</string>
-    <string name="fork_feature_genre_search_how">Na busca global, toque em “Gêneros” e marque os gêneros e tags que quiser, tirados das suas fontes. Cada fonte que tiver todos eles mostra as obras desses gêneros. “Fixado” e “Todas” escolhem em quais fontes buscar.</string>
+    <string name="fork_feature_genre_search_how">Na busca global, toque em “Gêneros” e marque os gêneros e tags que quiser, tirados das suas fontes, com os nomes que cada fonte escreve diferente juntos num só. Toda fonte que tiver pelo menos um deles mostra as obras dos que ela tiver. “Fixado” e “Todas” escolhem em quais fontes buscar.</string>
     <string name="tracker_import_entry_summary">Adicionar as obras das suas listas nos monitoramentos que não estão na biblioteca</string>
     <string name="tracker_import_title">Faltando dos monitoramentos</string>
     <string name="tracker_import_summary">Obras das suas listas nos monitoramentos que não estão na biblioteca. Escolha os status para mostrar, procure cada uma nas suas fontes e adicione todas de uma vez.</string>

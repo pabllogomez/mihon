@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GenreOption
+import mihon.feature.genresearch.GenreKey
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -42,7 +43,9 @@ fun ChooseGenresDialog(
     var selected by rememberSaveable { mutableStateOf(initialSelection) }
     var filterText by rememberSaveable { mutableStateOf("") }
     val shownGenres = remember(genres, filterText) {
-        genres.orEmpty().filter { it.name.contains(filterText.trim(), ignoreCase = true) }
+        genres.orEmpty().filter { genre ->
+            (listOf(genre.name) + genre.otherNames).any { it.contains(filterText.trim(), ignoreCase = true) }
+        }
     }
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
@@ -88,11 +91,11 @@ fun ChooseGenresDialog(
                     modifier = Modifier.weight(1f, fill = false),
                     contentPadding = PaddingValues(vertical = MaterialTheme.padding.small),
                 ) {
-                    items(shownGenres, key = { it.name.lowercase() }) { genre ->
-                        val isSelected = selected.any { it.equals(genre.name, ignoreCase = true) }
+                    items(shownGenres, key = { it.key }) { genre ->
+                        val isSelected = selected.any { GenreKey.of(it) == genre.key }
                         val toggle = {
                             selected = if (isSelected) {
-                                selected.filterNot { it.equals(genre.name, ignoreCase = true) }
+                                selected.filterNot { GenreKey.of(it) == genre.key }
                             } else {
                                 selected + genre.name
                             }
@@ -105,7 +108,16 @@ fun ChooseGenresDialog(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(checked = isSelected, onCheckedChange = { toggle() })
-                            Text(text = genre.name, modifier = Modifier.weight(1f))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = genre.name)
+                                if (genre.otherNames.isNotEmpty()) {
+                                    Text(
+                                        text = genre.otherNames.joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.secondaryItemAlpha(),
+                                    )
+                                }
+                            }
                             Text(
                                 text = genre.sourceCount.toString(),
                                 style = MaterialTheme.typography.bodySmall,
