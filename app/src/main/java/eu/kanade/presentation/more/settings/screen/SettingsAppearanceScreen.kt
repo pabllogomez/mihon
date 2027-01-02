@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import eu.kanade.domain.ui.UiPreferences
@@ -15,6 +17,7 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
 import eu.kanade.presentation.util.rememberIs24HourSystem
+import eu.kanade.tachiyomi.ui.home.HomeTabOrderDialog
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDateTime
@@ -99,6 +102,20 @@ data object SettingsAppearanceScreen : SearchableSettings {
         val now = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).toJavaLocalDateTime() }
 
         val dateFormat by uiPreferences.dateFormat.collectAsState()
+        val tabOrder by uiPreferences.homeTabOrder.collectAsState()
+        val showReadingStatsTab by uiPreferences.readingStatsTab.collectAsState()
+        var showTabOrderDialog by remember { mutableStateOf(false) }
+        if (showTabOrderDialog) {
+            HomeTabOrderDialog(
+                order = tabOrder,
+                showReadingStats = showReadingStatsTab,
+                onDismissRequest = { showTabOrderDialog = false },
+                onConfirm = { order ->
+                    uiPreferences.homeTabOrder.set(order)
+                    showTabOrderDialog = false
+                },
+            )
+        }
         val formattedDateNow = remember(dateFormat) {
             UiPreferences.dateFormat(dateFormat, locale.platformLocale).format(now)
         }
@@ -159,6 +176,11 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     preference = uiPreferences.openAnimation,
                     title = stringResource(MR.strings.pref_open_animation),
                     subtitle = stringResource(MR.strings.pref_open_animation_summary),
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.pref_home_tab_order),
+                    subtitle = stringResource(MR.strings.pref_home_tab_order_summary),
+                    onClick = { showTabOrderDialog = true },
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.readingStatsTab,

@@ -1426,4 +1426,8 @@
     <string name="pref_reading_stats_tab_summary">Adds a tab for them next to More</string>
     <string name="fork_feature_reading_stats_title">Reading statistics by day</string>
     <string name="fork_feature_reading_stats_how">In More, open “Reading statistics” to see your pages and reading time today, this month and overall, your reading speed, the entries you finished, the days of the week you read the most and a calendar of each day’s reading. Tap a day for what you read in it. To keep them in the bottom bar, turn on “Reading statistics in the bottom bar” in Settings, Appearance. Reading before this version is estimated from the history.</string>
+    <string name="pref_home_tab_order">Order of the home tabs</string>
+    <string name="pref_home_tab_order_summary">Choose the order of the tabs in the bottom bar</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
 </resources>

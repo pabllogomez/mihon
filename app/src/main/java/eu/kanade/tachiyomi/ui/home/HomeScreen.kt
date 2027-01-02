@@ -158,7 +158,8 @@ fun HomeScreen() {
     val tabletUi = isTabletUi()
     val context = LocalContext.current
     val showReadingStatsTab by remember { context.appGraph.uiPreferences.readingStatsTab }.collectAsState()
-    val tabs = if (showReadingStatsTab) TABS_WITH_READING_STATS else TABS
+    val tabOrder by remember { context.appGraph.uiPreferences.homeTabOrder }.collectAsState()
+    val tabs = remember(tabOrder, showReadingStatsTab) { homeTabs(tabOrder, showReadingStatsTab) }
     LaunchedEffect(showReadingStatsTab) {
         if (!showReadingStatsTab && tabNavigator.current == TopLevelRoute.ReadingStats) {
             tabNavigator.replaceAll(TopLevelRoute.Library)
@@ -376,13 +377,3 @@ private val spec = materialFadeThroughIn(
     initialScale = 1f,
     durationMillis = TabFadeDuration,
 ) togetherWith materialFadeThroughOut(durationMillis = TabFadeDuration)
-
-private val TABS: List<TopLevelRoute> = listOf(
-    TopLevelRoute.Library,
-    TopLevelRoute.Updates,
-    TopLevelRoute.History,
-    TopLevelRoute.Browse,
-    TopLevelRoute.More,
-)
-
-private val TABS_WITH_READING_STATS: List<TopLevelRoute> = TABS.dropLast(1) + TopLevelRoute.ReadingStats + TABS.last()

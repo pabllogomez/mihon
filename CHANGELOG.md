@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 ### Added
 - Reading statistics by day: pages and reading time today, this month and overall, reading speed, finished entries, reading by day of the week and a calendar of each day's reading, from More or as a bottom bar tab ([@pabllogomez](https://github.com/pabllogomez))
+- Choose the order of the home screen tabs in Settings, Appearance ([@pabllogomez](https://github.com/pabllogomez))
 
 ## [v0.30.0] - 2026-12-30
 ### Added

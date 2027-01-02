@@ -53,6 +53,9 @@ class UiPreferences(
 
     val readingStatsTab: Preference<Boolean> = preferenceStore.getBoolean("pref_reading_stats_tab", false)
 
+    /** The home screen's tabs in order, as comma separated keys. */
+    val homeTabOrder: Preference<String> = preferenceStore.getString("pref_home_tab_order", "")
+
     companion object {
         fun dateFormat(format: String, locale: Locale): DateTimeFormatter = when (format) {
             "" -> DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale)
