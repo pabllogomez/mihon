@@ -7,7 +7,7 @@ class HomeTabOrderTest {
 
     @Test
     fun `keeps the default order until one is saved`() {
-        homeTabs("", showReadingStats = false) shouldBe listOf(
+        homeTabs("", hidden = setOf("reading_stats")) shouldBe listOf(
             TopLevelRoute.Library,
             TopLevelRoute.Updates,
             TopLevelRoute.History,
@@ -18,7 +18,8 @@ class HomeTabOrderTest {
 
     @Test
     fun `puts the tabs an order doesn't name after the others`() {
-        homeTabs("browse,library", showReadingStats = false) shouldBe listOf(
+        homeTabs("reading_stats,browse,library", hidden = emptySet()) shouldBe listOf(
+            TopLevelRoute.ReadingStats,
             TopLevelRoute.Browse,
             TopLevelRoute.Library,
             TopLevelRoute.Updates,
@@ -28,24 +29,8 @@ class HomeTabOrderTest {
     }
 
     @Test
-    fun `keeps the hidden statistics tab where it was`() {
-        val order = orderOf(
-            listOf(
-                TopLevelRoute.More,
-                TopLevelRoute.Library,
-                TopLevelRoute.Updates,
-                TopLevelRoute.History,
-                TopLevelRoute.Browse,
-            ),
-        )
-
-        homeTabs(order, showReadingStats = true) shouldBe listOf(
-            TopLevelRoute.More,
-            TopLevelRoute.Library,
-            TopLevelRoute.Updates,
-            TopLevelRoute.History,
-            TopLevelRoute.ReadingStats,
-            TopLevelRoute.Browse,
-        )
+    fun `never hides More`() {
+        homeTabs("", hidden = setOf("library", "updates", "history", "browse", "reading_stats", "more")) shouldBe
+            listOf(TopLevelRoute.More)
     }
 }

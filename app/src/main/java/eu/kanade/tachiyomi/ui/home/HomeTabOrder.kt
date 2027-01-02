@@ -1,9 +1,12 @@
 package eu.kanade.tachiyomi.ui.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,8 +35,13 @@ private val ALL_TABS: List<TopLevelRoute> = listOf(
     TopLevelRoute.More,
 )
 
-/** What each tab is saved as in [eu.kanade.domain.ui.UiPreferences.homeTabOrder], which outlives renaming them. */
-private val TopLevelRoute.orderKey: String
+private val DEFAULT_HIDDEN_TABS = setOf(TopLevelRoute.ReadingStats)
+
+/**
+ * What each tab is saved as in [eu.kanade.domain.ui.UiPreferences.homeTabOrder] and
+ * [eu.kanade.domain.ui.UiPreferences.hiddenHomeTabs], which outlives renaming them.
+ */
+private val TopLevelRoute.key: String
     get() = when (this) {
         TopLevelRoute.Library -> "library"
         TopLevelRoute.Updates -> "updates"
@@ -43,22 +51,30 @@ private val TopLevelRoute.orderKey: String
         TopLevelRoute.More -> "more"
     }
 
-/** The home screen's tabs in [order], with those it doesn't name after them in their default order. */
-fun homeTabs(order: String, showReadingStats: Boolean): List<TopLevelRoute> {
+// More holds the settings, so hiding it would leave no way to show the tabs again
+private val TopLevelRoute.canHide: Boolean
+    get() = this != TopLevelRoute.More
+
+/** Every tab in [order], with those it doesn't name after them in their default order. */
+private fun orderedTabs(order: String): List<TopLevelRoute> {
     val keys = order.split(',')
-    return ALL_TABS
-        .filter { showReadingStats || it != TopLevelRoute.ReadingStats }
-        .sortedBy { tab -> keys.indexOf(tab.orderKey).takeIf { it >= 0 } ?: Int.MAX_VALUE }
+    return ALL_TABS.sortedBy { tab -> keys.indexOf(tab.key).takeIf { it >= 0 } ?: Int.MAX_VALUE }
+}
+
+/** The tabs the bottom bar shows, in [order] and without the [hidden] ones. */
+fun homeTabs(order: String, hidden: Set<String>): List<TopLevelRoute> {
+    return orderedTabs(order).filter { !it.canHide || it.key !in hidden }
 }
 
 @Composable
 fun HomeTabOrderDialog(
     order: String,
-    showReadingStats: Boolean,
+    hidden: Set<String>,
     onDismissRequest: () -> Unit,
-    onConfirm: (String) -> Unit,
+    onConfirm: (order: String, hidden: Set<String>) -> Unit,
 ) {
-    var tabs by remember { mutableStateOf(homeTabs(order, showReadingStats)) }
+    var tabs by remember { mutableStateOf(orderedTabs(order)) }
+    var hiddenTabs by remember { mutableStateOf(ALL_TABS.filter { it.key in hidden }.toSet()) }
 
     fun move(index: Int, offset: Int) {
         tabs = tabs.toMutableList().apply { add(index + offset, removeAt(index)) }
@@ -71,13 +87,23 @@ fun HomeTabOrderDialog(
             Column {
                 tabs.forEachIndexed { index, tab ->
                     val options = tab.options(isSelected = false)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    val isShown = tab !in hiddenTabs
+                    val toggle = {
+                        hiddenTabs = if (isShown) hiddenTabs + tab else hiddenTabs - tab
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = tab.canHide, onClick = toggle),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = isShown, onCheckedChange = { toggle() }, enabled = tab.canHide)
                         Icon(painter = options.icon, contentDescription = null)
                         Text(
                             text = options.title,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = MaterialTheme.padding.medium),
+                                .padding(horizontal = MaterialTheme.padding.small),
                         )
                         IconButton(onClick = { move(index, -1) }, enabled = index > 0) {
                             Icon(
@@ -96,22 +122,23 @@ fun HomeTabOrderDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(orderOf(tabs)) }) {
+            TextButton(
+                onClick = {
+                    onConfirm(tabs.joinToString(",") { it.key }, hiddenTabs.mapTo(HashSet()) { it.key })
+                },
+            ) {
                 Text(text = stringResource(MR.strings.action_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = { tabs = homeTabs("", showReadingStats) }) {
+            TextButton(
+                onClick = {
+                    tabs = ALL_TABS
+                    hiddenTabs = DEFAULT_HIDDEN_TABS
+                },
+            ) {
                 Text(text = stringResource(MR.strings.action_reset))
             }
         },
     )
-}
-
-// The hidden statistics tab keeps its place among the others, so turning it back on puts it where it was
-internal fun orderOf(shownTabs: List<TopLevelRoute>): String {
-    val hidden = ALL_TABS.filter { it !in shownTabs }
-    val ordered = shownTabs.toMutableList()
-    hidden.forEach { tab -> ordered.add(ALL_TABS.indexOf(tab).coerceAtMost(ordered.size), tab) }
-    return ordered.joinToString(",") { it.orderKey }
 }

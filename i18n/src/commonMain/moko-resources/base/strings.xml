@@ -1422,12 +1422,11 @@
     <string name="reading_stats_empty">Your reading shows up here as you read.</string>
     <string name="reading_stats_previous_month">Previous month</string>
     <string name="reading_stats_next_month">Next month</string>
-    <string name="pref_reading_stats_tab">Reading statistics in the bottom bar</string>
-    <string name="pref_reading_stats_tab_summary">Adds a tab for them next to More</string>
     <string name="fork_feature_reading_stats_title">Reading statistics by day</string>
-    <string name="fork_feature_reading_stats_how">In More, open “Reading statistics” to see your pages and reading time today, this month and overall, your reading speed, the entries you finished, the days of the week you read the most and a calendar of each day’s reading. Tap a day for what you read in it. To keep them in the bottom bar, turn on “Reading statistics in the bottom bar” in Settings, Appearance. Reading before this version is estimated from the history.</string>
-    <string name="pref_home_tab_order">Order of the home tabs</string>
-    <string name="pref_home_tab_order_summary">Choose the order of the tabs in the bottom bar</string>
+    <string name="fork_feature_reading_stats_how">In More, open “Reading statistics” to see your pages and reading time today, this month and overall, your reading speed, the entries you finished, the days of the week you read the most and a calendar of each day’s reading. Tap a day for what you read in it, and an entry to open it. To keep them in the bottom bar, check “Stats” in Settings, Appearance, Home tabs, where the tabs can also be hidden and put in any order. Reading before this version is estimated from the history.</string>
+    <string name="pref_home_tab_order">Home tabs</string>
+    <string name="pref_home_tab_order_summary">Choose which tabs the bottom bar shows and in what order</string>
     <string name="action_move_up">Move up</string>
     <string name="action_move_down">Move down</string>
+    <string name="reading_stats_under_a_minute">&lt; 1 min</string>
 </resources>

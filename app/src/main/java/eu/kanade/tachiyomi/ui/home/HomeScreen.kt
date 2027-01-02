@@ -152,19 +152,18 @@ sealed interface TopLevelRoute : NavKey {
 
 @Composable
 fun HomeScreen() {
-    val tabNavigator = rememberNavigator(TopLevelRoute.Library)
+    val context = LocalContext.current
+    val tabOrder by remember { context.appGraph.uiPreferences.homeTabOrder }.collectAsState()
+    val hiddenTabs by remember { context.appGraph.uiPreferences.hiddenHomeTabs }.collectAsState()
+    val tabs = remember(tabOrder, hiddenTabs) { homeTabs(tabOrder, hiddenTabs) }
+    val startTab = if (TopLevelRoute.Library in tabs) TopLevelRoute.Library else tabs.first()
+    val tabNavigator = rememberNavigator(startTab)
+    LaunchedEffect(tabs) {
+        if (tabNavigator.current !in tabs) tabNavigator.replaceAll(startTab)
+    }
     val navigator = LocalNavigator.current
     val resultEventBus = LocalResultEventBus.current
     val tabletUi = isTabletUi()
-    val context = LocalContext.current
-    val showReadingStatsTab by remember { context.appGraph.uiPreferences.readingStatsTab }.collectAsState()
-    val tabOrder by remember { context.appGraph.uiPreferences.homeTabOrder }.collectAsState()
-    val tabs = remember(tabOrder, showReadingStatsTab) { homeTabs(tabOrder, showReadingStatsTab) }
-    LaunchedEffect(showReadingStatsTab) {
-        if (!showReadingStatsTab && tabNavigator.current == TopLevelRoute.ReadingStats) {
-            tabNavigator.replaceAll(TopLevelRoute.Library)
-        }
-    }
     val navigationSuiteType = if (tabletUi) {
         NavigationSuiteType.NavigationRail
     } else {

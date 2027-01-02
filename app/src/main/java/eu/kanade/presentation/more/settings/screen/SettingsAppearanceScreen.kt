@@ -103,15 +103,16 @@ data object SettingsAppearanceScreen : SearchableSettings {
 
         val dateFormat by uiPreferences.dateFormat.collectAsState()
         val tabOrder by uiPreferences.homeTabOrder.collectAsState()
-        val showReadingStatsTab by uiPreferences.readingStatsTab.collectAsState()
+        val hiddenTabs by uiPreferences.hiddenHomeTabs.collectAsState()
         var showTabOrderDialog by remember { mutableStateOf(false) }
         if (showTabOrderDialog) {
             HomeTabOrderDialog(
                 order = tabOrder,
-                showReadingStats = showReadingStatsTab,
+                hidden = hiddenTabs,
                 onDismissRequest = { showTabOrderDialog = false },
-                onConfirm = { order ->
+                onConfirm = { order, hidden ->
                     uiPreferences.homeTabOrder.set(order)
+                    uiPreferences.hiddenHomeTabs.set(hidden)
                     showTabOrderDialog = false
                 },
             )
@@ -181,11 +182,6 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_home_tab_order),
                     subtitle = stringResource(MR.strings.pref_home_tab_order_summary),
                     onClick = { showTabOrderDialog = true },
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.readingStatsTab,
-                    title = stringResource(MR.strings.pref_reading_stats_tab),
-                    subtitle = stringResource(MR.strings.pref_reading_stats_tab_summary),
                 ),
             ),
         )

@@ -51,7 +51,11 @@ class UiPreferences(
 
     val openAnimation: Preference<Boolean> = preferenceStore.getBoolean("pref_open_animation", false)
 
-    val readingStatsTab: Preference<Boolean> = preferenceStore.getBoolean("pref_reading_stats_tab", false)
+    /** The keys of the home screen's tabs left out of the bottom bar. */
+    val hiddenHomeTabs: Preference<Set<String>> = preferenceStore.getStringSet(
+        "pref_hidden_home_tabs",
+        setOf("reading_stats"),
+    )
 
     /** The home screen's tabs in order, as comma separated keys. */
     val homeTabOrder: Preference<String> = preferenceStore.getString("pref_home_tab_order", "")
