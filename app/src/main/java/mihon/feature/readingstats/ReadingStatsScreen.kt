@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +48,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
+import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.KeyboardArrowLeft
 import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
@@ -71,7 +75,8 @@ import kotlin.time.Duration
 fun ReadingStatsScreen(navigateUp: (() -> Unit)?) {
     val viewModel = metroViewModel<ReadingStatsViewModel>()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf(0) }
+    val pagerState = rememberPagerState { TABS.size }
+    val scope = rememberCoroutineScope()
 
     LifecycleResumeEffect(viewModel) {
         viewModel.reload()
@@ -93,41 +98,49 @@ fun ReadingStatsScreen(navigateUp: (() -> Unit)?) {
             return@Scaffold
         }
         Column(modifier = Modifier.padding(paddingValues)) {
-            PrimaryTabRow(selectedTabIndex = tab) {
-                listOf(
-                    MR.strings.reading_stats_tab_overview,
-                    MR.strings.reading_stats_tab_entries,
-                    MR.strings.reading_stats_tab_calendar,
-                ).forEachIndexed { index, title ->
+            PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
+                TABS.forEachIndexed { index, title ->
                     Tab(
-                        selected = tab == index,
-                        onClick = { tab = index },
+                        selected = pagerState.currentPage == index,
+                        onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
                         text = { Text(text = stringResource(title)) },
                     )
                 }
             }
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(MaterialTheme.padding.medium),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-            ) {
-                if (current.firstMonth == null) {
-                    Text(
-                        text = stringResource(MR.strings.reading_stats_empty),
-                        modifier = Modifier.secondaryItemAlpha(),
-                    )
-                }
-                when (tab) {
-                    0 -> OverviewTab(current)
-                    1 -> EntriesTab(current.entries)
-                    else -> CalendarTab(current)
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.Top,
+            ) { page ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(MaterialTheme.padding.medium),
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                ) {
+                    if (current.firstMonth == null) {
+                        Text(
+                            text = stringResource(MR.strings.reading_stats_empty),
+                            modifier = Modifier.secondaryItemAlpha(),
+                        )
+                    }
+                    when (page) {
+                        0 -> OverviewTab(current)
+                        1 -> EntriesTab(current.entries)
+                        else -> CalendarTab(current)
+                    }
                 }
             }
         }
     }
 }
+
+private val TABS = listOf(
+    MR.strings.reading_stats_tab_overview,
+    MR.strings.reading_stats_tab_entries,
+    MR.strings.reading_stats_tab_calendar,
+)
 
 @Composable
 private fun OverviewTab(stats: ReadingStats) {
