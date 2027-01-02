@@ -176,4 +176,16 @@
         <item quantity="one">%1$d site needs a check</item>
         <item quantity="other">%1$d sites need a check</item>
     </plurals>
+    <plurals name="reading_stats_months_count">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="reading_stats_pages_count">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <plurals name="reading_stats_finished_last_year">
+        <item quantity="one">Last 12 months · %d entry finished</item>
+        <item quantity="other">Last 12 months · %d entries finished</item>
+    </plurals>
 </resources>

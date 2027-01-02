@@ -157,4 +157,16 @@
         <item quantity="one">%1$d site precisa de verificação</item>
         <item quantity="other">%1$d sites precisam de verificação</item>
     </plurals>
+    <plurals name="reading_stats_months_count">
+        <item quantity="one">%d mês</item>
+        <item quantity="other">%d meses</item>
+    </plurals>
+    <plurals name="reading_stats_pages_count">
+        <item quantity="one">%d página</item>
+        <item quantity="other">%d páginas</item>
+    </plurals>
+    <plurals name="reading_stats_finished_last_year">
+        <item quantity="one">Últimos 12 meses · %d obra concluída</item>
+        <item quantity="other">Últimos 12 meses · %d obras concluídas</item>
+    </plurals>
 </resources>

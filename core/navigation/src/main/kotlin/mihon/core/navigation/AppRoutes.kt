@@ -120,6 +120,9 @@ data object OnboardingRoute : NavKey
 data object StatsRoute : NavKey
 
 @Serializable
+data object ReadingStatsRoute : NavKey
+
+@Serializable
 data object SupportUsRoute : NavKey
 
 @Serializable

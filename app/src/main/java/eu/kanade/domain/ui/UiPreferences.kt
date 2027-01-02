@@ -51,6 +51,8 @@ class UiPreferences(
 
     val openAnimation: Preference<Boolean> = preferenceStore.getBoolean("pref_open_animation", false)
 
+    val readingStatsTab: Preference<Boolean> = preferenceStore.getBoolean("pref_reading_stats_tab", false)
+
     companion object {
         fun dateFormat(format: String, locale: Locale): DateTimeFormatter = when (format) {
             "" -> DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale)

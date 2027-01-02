@@ -160,6 +160,11 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_open_animation),
                     subtitle = stringResource(MR.strings.pref_open_animation_summary),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.readingStatsTab,
+                    title = stringResource(MR.strings.pref_reading_stats_tab),
+                    subtitle = stringResource(MR.strings.pref_reading_stats_tab_summary),
+                ),
             ),
         )
     }

@@ -47,6 +47,7 @@ import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import mihon.feature.anilistbrowse.AniListBrowseScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
+import mihon.feature.readingstats.ReadingStatsScreen
 import mihon.feature.scangroups.FavoriteScanGroupsScreen
 import mihon.feature.support.SupportUsScreen
 import mihon.feature.trackerimport.TrackerImportScreen
@@ -164,6 +165,10 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<StatsRoute> {
         StatsScreen()
+    }
+    entry<ReadingStatsRoute> {
+        val navigator = LocalNavigator.current
+        ReadingStatsScreen(navigateUp = navigator::pop)
     }
     entry<SupportUsRoute>(metadata = TwoPaneSettingsScene.fullScreen()) {
         SupportUsScreen()

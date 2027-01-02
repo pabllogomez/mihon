@@ -28,6 +28,7 @@ It installs alongside Mihon as a separate app. To bring your library over, creat
 * Tap the magnifying glass on an entry to see its scanlation groups and open the MangaDex search with every work a group translates.
 * Favorite scanlation groups and find their works again from global search.
 * Open an entry on MangaDex from the WebView button, whichever source it came from.
+* Reading statistics by day, with a calendar of each day's reading, optionally as a bottom bar tab.
 * Turn pages like paper, bending over as they follow your finger.
 * Tick Cloudflare's "are you a person" box as soon as a site asks, with the sites a library update couldn't reach listed at the end.
 * Fill in an entry's missing chapters from the same series in other sources, in its language first and then in others, with chapters in another language tagged.

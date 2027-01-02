@@ -1,0 +1,39 @@
+-- A stretch of reading one chapter, kept to show reading statistics by day. started_at is in epoch milliseconds
+-- and duration in milliseconds.
+CREATE TABLE reading_session(
+    id INTEGER NOT NULL PRIMARY KEY,
+    manga_id INTEGER NOT NULL,
+    chapter_id INTEGER NOT NULL,
+    started_at INTEGER NOT NULL,
+    duration INTEGER NOT NULL,
+    pages INTEGER NOT NULL,
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE,
+    FOREIGN KEY(chapter_id) REFERENCES chapter (id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX reading_session_started_at_index ON reading_session(started_at);
+
+insert:
+INSERT INTO reading_session(manga_id, chapter_id, started_at, duration, pages)
+SELECT manga_id, id, :startedAt, :duration, :pages
+FROM chapter
+WHERE id = :chapterId;
+
+getAll:
+SELECT reading_session.manga_id, manga.remote_title, reading_session.started_at, reading_session.duration, reading_session.pages
+FROM reading_session
+JOIN manga
+ON manga.id = reading_session.manga_id
+ORDER BY reading_session.started_at;
+
+-- Entries with every chapter read, finished when the last of them was read
+getFinishedManga:
+SELECT manga.id, manga.remote_title, CAST(max(history.read_at) AS INTEGER) AS finishedAt
+FROM manga
+JOIN history
+ON history.manga_id = manga.id
+WHERE history.read_at IS NOT NULL
+AND NOT EXISTS (SELECT 0 FROM chapter WHERE chapter.manga_id = manga.id AND chapter.user_read = 0)
+GROUP BY manga.id;

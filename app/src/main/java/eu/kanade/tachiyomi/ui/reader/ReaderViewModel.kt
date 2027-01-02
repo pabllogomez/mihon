@@ -76,6 +76,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
+import mihon.domain.readingstats.ReadingSessionRepository
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
@@ -93,7 +94,9 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.image.LocalCoverManager
 import tachiyomi.source.local.isLocal
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -118,6 +121,7 @@ class ReaderViewModel(
     private val getChaptersByMangaId: GetChaptersByMangaId,
     private val getNextChapters: GetNextChapters,
     private val upsertHistory: UpsertHistory,
+    private val readingSessionRepository: ReadingSessionRepository,
     private val updateChapter: UpdateChapter,
     private val setMangaViewerFlags: SetMangaViewerFlags,
     private val getIncognitoState: GetIncognitoState,
@@ -197,6 +201,9 @@ class ReaderViewModel(
      * The time the chapter was started reading
      */
     private var chapterReadStartTime: Instant? = null
+
+    // The pages seen of each chapter since its reading time was last saved, for the reading statistics
+    private val pagesSeenByChapter = ConcurrentHashMap<Long, MutableSet<Int>>()
 
     // Serializes the progress writes, which outlive the reader, so they are applied in order
     private val progressWrites = Mutex()
@@ -546,6 +553,7 @@ class ReaderViewModel(
         val pages = selectedChapter.pages ?: return
         activeChapter = selectedChapter
         selectedChapter.pageLoader?.onPageSelected(page)
+        pagesSeenByChapter.getOrPut(selectedChapter.chapter.id) { ConcurrentHashMap.newKeySet() }.add(page.index)
 
         // Save last page read and mark as read if needed
         updateChapterProgress(selectedChapter, page)
@@ -747,14 +755,19 @@ class ReaderViewModel(
     private suspend fun updateHistory() {
         saveChapterProgress()
         getCurrentChapter()?.let { readerChapter ->
+            val chapterId = readerChapter.chapter.id
+            val pagesSeen = pagesSeenByChapter.remove(chapterId)?.size ?: 0
             if (incognitoMode) return@let
 
-            val chapterId = readerChapter.chapter.id
             val endTime = Clock.System.now()
-            val sessionReadDuration = chapterReadStartTime?.let { (endTime - it).inWholeMilliseconds } ?: 0
+            val startTime = chapterReadStartTime
+            val sessionReadDuration = startTime?.let { (endTime - it).inWholeMilliseconds } ?: 0
             chapterReadStartTime = null
 
             upsertHistory.await(HistoryUpdate(chapterId, endTime, sessionReadDuration))
+            if (startTime != null && sessionReadDuration > 0) {
+                readingSessionRepository.insert(chapterId, startTime, sessionReadDuration.milliseconds, pagesSeen)
+            }
         }
     }
 

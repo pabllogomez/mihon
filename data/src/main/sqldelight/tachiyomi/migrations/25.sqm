@@ -1,0 +1,25 @@
+CREATE TABLE reading_session(
+    id INTEGER NOT NULL PRIMARY KEY,
+    manga_id INTEGER NOT NULL,
+    chapter_id INTEGER NOT NULL,
+    started_at INTEGER NOT NULL,
+    duration INTEGER NOT NULL,
+    pages INTEGER NOT NULL,
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE,
+    FOREIGN KEY(chapter_id) REFERENCES chapter (id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX reading_session_started_at_index ON reading_session(started_at);
+
+-- History only keeps when each chapter was last read and for how long in all, so the reading so far is taken as one
+-- session ending then, and the pages as those up to where it was left
+INSERT INTO reading_session(manga_id, chapter_id, started_at, duration, pages)
+SELECT history.manga_id, history.chapter_id, history.read_at - history.read_duration, history.read_duration,
+    CASE WHEN chapter.user_last_page_read > 0 THEN chapter.user_last_page_read + 1 ELSE 0 END
+FROM history
+JOIN chapter
+ON chapter.id = history.chapter_id
+WHERE history.read_at IS NOT NULL
+AND history.read_duration > 0;

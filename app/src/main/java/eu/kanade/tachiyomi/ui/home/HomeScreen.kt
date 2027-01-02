@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,12 +56,16 @@ import mihon.core.navigation.NavigatorDisplay
 import mihon.core.navigation.predictiveBackPop
 import mihon.core.navigation.rememberNavigator
 import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
+import mihon.feature.readingstats.ReadingStatsScreen
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.CalendarMonth
 import mihon.presentation.core.util.isTabletUi
 import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 @Serializable
 sealed interface TopLevelRoute : NavKey {
@@ -121,6 +126,17 @@ sealed interface TopLevelRoute : NavKey {
     }
 
     @Serializable
+    data object ReadingStats : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            return TabOptions(
+                title = stringResource(MR.strings.reading_stats_tab_label),
+                icon = rememberVectorPainter(MaterialSymbols.Rounded.CalendarMonth),
+            )
+        }
+    }
+
+    @Serializable
     data object More : TopLevelRoute {
         @Composable
         override fun options(isSelected: Boolean): TabOptions {
@@ -140,6 +156,14 @@ fun HomeScreen() {
     val navigator = LocalNavigator.current
     val resultEventBus = LocalResultEventBus.current
     val tabletUi = isTabletUi()
+    val context = LocalContext.current
+    val showReadingStatsTab by remember { context.appGraph.uiPreferences.readingStatsTab }.collectAsState()
+    val tabs = if (showReadingStatsTab) TABS_WITH_READING_STATS else TABS
+    LaunchedEffect(showReadingStatsTab) {
+        if (!showReadingStatsTab && tabNavigator.current == TopLevelRoute.ReadingStats) {
+            tabNavigator.replaceAll(TopLevelRoute.Library)
+        }
+    }
     val navigationSuiteType = if (tabletUi) {
         NavigationSuiteType.NavigationRail
     } else {
@@ -167,7 +191,7 @@ fun HomeScreen() {
         ),
         navigationItemVerticalArrangement = Arrangement.Center,
         navigationItems = {
-            TABS.fastForEach { NavigationSuiteItem(it, tabNavigator, navigationSuiteType) }
+            tabs.fastForEach { NavigationSuiteItem(it, tabNavigator, navigationSuiteType) }
         },
     ) {
         val tabStateHolder = rememberSaveableStateHolder()
@@ -199,6 +223,10 @@ fun HomeScreen() {
 
                 entry<TopLevelRoute.Browse> {
                     BrowseTab()
+                }
+
+                entry<TopLevelRoute.ReadingStats> {
+                    ReadingStatsScreen(navigateUp = null)
                 }
 
                 entry<TopLevelRoute.More> {
@@ -356,3 +384,5 @@ private val TABS: List<TopLevelRoute> = listOf(
     TopLevelRoute.Browse,
     TopLevelRoute.More,
 )
+
+private val TABS_WITH_READING_STATS: List<TopLevelRoute> = TABS.dropLast(1) + TopLevelRoute.ReadingStats + TABS.last()
