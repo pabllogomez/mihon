@@ -9,6 +9,7 @@ import mihon.domain.readingstats.FinishedManga
 import mihon.domain.readingstats.ReadingSession
 import mihon.domain.readingstats.ReadingSessionRepository
 import tachiyomi.data.Database
+import tachiyomi.domain.manga.model.MangaCover
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -31,10 +32,17 @@ class ReadingSessionRepositoryImpl(
 
     override suspend fun getAll(): List<ReadingSession> {
         return database.reading_sessionQueries
-            .getAll { mangaId, title, startedAt, duration, pages ->
+            .getAll { mangaId, title, sourceId, favoriteAt, coverUrl, coverLastModified, startedAt, duration, pages ->
                 ReadingSession(
                     mangaId = mangaId,
                     title = title,
+                    cover = MangaCover(
+                        mangaId = mangaId,
+                        sourceId = sourceId,
+                        isMangaFavorite = favoriteAt != null,
+                        url = coverUrl,
+                        lastModified = coverLastModified,
+                    ),
                     startedAt = Instant.fromEpochMilliseconds(startedAt),
                     duration = duration.milliseconds,
                     pages = pages.toInt(),

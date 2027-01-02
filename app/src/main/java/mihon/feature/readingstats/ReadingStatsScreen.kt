@@ -48,7 +48,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.manga.components.MangaCover
 import kotlinx.coroutines.launch
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MangaRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.KeyboardArrowLeft
 import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
@@ -69,10 +72,12 @@ import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 /** @param navigateUp Null when it's shown as a tab of the home screen. */
 @Composable
 fun ReadingStatsScreen(navigateUp: (() -> Unit)?) {
+    val navigator = LocalNavigator.current
     val viewModel = metroViewModel<ReadingStatsViewModel>()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState { TABS.size }
@@ -128,7 +133,7 @@ fun ReadingStatsScreen(navigateUp: (() -> Unit)?) {
                     when (page) {
                         0 -> OverviewTab(current)
                         1 -> EntriesTab(current.entries)
-                        else -> CalendarTab(current)
+                        else -> CalendarTab(current, onOpenManga = { navigator.push(MangaRoute(it)) })
                     }
                 }
             }
@@ -357,7 +362,7 @@ private fun BarChart(bars: List<Pair<String, Int>>) {
 }
 
 @Composable
-private fun CalendarTab(stats: ReadingStats) {
+private fun CalendarTab(stats: ReadingStats, onOpenManga: (Long) -> Unit) {
     val locale = Locale.getDefault()
     val thisMonth = YearMonth.from(stats.today)
     val firstMonth = stats.firstMonth ?: thisMonth
@@ -436,7 +441,12 @@ private fun CalendarTab(stats: ReadingStats) {
     }
 
     monthEntries.forEachIndexed { index, entry ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onOpenManga(entry.mangaId) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             EntryBadge(index + 1)
             Text(
                 text = entry.title,
@@ -471,7 +481,15 @@ private fun CalendarTab(stats: ReadingStats) {
     val dayToShow = openedDay
     val dayStats = dayToShow?.let { stats.days[it] }
     if (dayToShow != null && dayStats != null) {
-        DayDialog(date = dayToShow, day = dayStats, onDismissRequest = { openedDay = null })
+        DayDialog(
+            date = dayToShow,
+            day = dayStats,
+            onOpenManga = { mangaId ->
+                openedDay = null
+                onOpenManga(mangaId)
+            },
+            onDismissRequest = { openedDay = null },
+        )
     }
 }
 
@@ -533,7 +551,7 @@ private fun EntryBadge(number: Int) {
 }
 
 @Composable
-private fun DayDialog(date: LocalDate, day: Day, onDismissRequest: () -> Unit) {
+private fun DayDialog(date: LocalDate, day: Day, onOpenManga: (Long) -> Unit, onDismissRequest: () -> Unit) {
     val locale = Locale.getDefault()
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -545,7 +563,16 @@ private fun DayDialog(date: LocalDate, day: Day, onDismissRequest: () -> Unit) {
             ) {
                 DayTotals(title = stringResource(MR.strings.reading_stats_total), totals = day.totals, isTotal = true)
                 day.entries.forEach { entry ->
-                    DayTotals(title = entry.title, totals = entry.totals, isTotal = false)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenManga(entry.mangaId) },
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MangaCover.Book(data = entry.cover, modifier = Modifier.width(48.dp))
+                        DayTotals(title = entry.title, totals = entry.totals, isTotal = false)
+                    }
                 }
             }
         },
@@ -642,6 +669,9 @@ private fun Caption(text: String) {
 
 @Composable
 private fun formatDuration(duration: Duration): String {
+    if (duration > Duration.ZERO && duration < 1.minutes) {
+        return stringResource(MR.strings.reading_stats_under_a_minute)
+    }
     val hours = duration.inWholeHours.toInt()
     val minutes = (duration.inWholeMinutes % 60).toInt()
     return if (hours > 0) {

@@ -22,7 +22,8 @@ FROM chapter
 WHERE id = :chapterId;
 
 getAll:
-SELECT reading_session.manga_id, manga.remote_title, reading_session.started_at, reading_session.duration, reading_session.pages
+SELECT reading_session.manga_id, manga.remote_title, manga.source_id, manga.user_favorite_at, manga.remote_cover,
+    manga.state_cover_last_modified, reading_session.started_at, reading_session.duration, reading_session.pages
 FROM reading_session
 JOIN manga
 ON manga.id = reading_session.manga_id

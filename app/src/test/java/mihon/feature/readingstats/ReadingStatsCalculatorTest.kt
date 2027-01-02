@@ -4,6 +4,7 @@ import io.kotest.matchers.shouldBe
 import mihon.domain.readingstats.FinishedManga
 import mihon.domain.readingstats.ReadingSession
 import org.junit.jupiter.api.Test
+import tachiyomi.domain.manga.model.MangaCover
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -93,7 +94,14 @@ class ReadingStatsCalculatorTest {
         ReadingStatsCalculator.calculate(sessions, emptyList(), now, zone)
 
     private fun session(mangaId: Long, startedAt: Instant, duration: Duration, pages: Int) =
-        ReadingSession(mangaId, "Entry $mangaId", startedAt, duration, pages)
+        ReadingSession(
+            mangaId = mangaId,
+            title = "Entry $mangaId",
+            cover = MangaCover(mangaId, sourceId = 0, isMangaFavorite = false, url = null, lastModified = null),
+            startedAt = startedAt,
+            duration = duration,
+            pages = pages,
+        )
 
     private fun at(year: Int, month: Int, day: Int, hour: Int, minute: Int): Instant {
         val epochSecond = LocalDateTime.of(year, month, day, hour, minute).toEpochSecond(zone)

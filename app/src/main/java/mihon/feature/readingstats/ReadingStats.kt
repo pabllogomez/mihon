@@ -2,6 +2,7 @@ package mihon.feature.readingstats
 
 import mihon.domain.readingstats.FinishedManga
 import mihon.domain.readingstats.ReadingSession
+import tachiyomi.domain.manga.model.MangaCover
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -66,7 +67,7 @@ data class Day(
     val entries: List<EntryDay>,
 )
 
-data class EntryDay(val mangaId: Long, val title: String, val totals: Totals)
+data class EntryDay(val mangaId: Long, val title: String, val cover: MangaCover, val totals: Totals)
 
 const val MONTHS_AVERAGED = 3
 
@@ -174,7 +175,12 @@ object ReadingStatsCalculator {
                     entries = daySessions
                         .groupBy { it.mangaId }
                         .map { (mangaId, entrySessions) ->
-                            EntryDay(mangaId, entrySessions.first().title, entrySessions.totals())
+                            EntryDay(
+                                mangaId = mangaId,
+                                title = entrySessions.first().title,
+                                cover = entrySessions.first().cover,
+                                totals = entrySessions.totals(),
+                            )
                         }
                         .sortedByDescending { it.totals.time },
                 )

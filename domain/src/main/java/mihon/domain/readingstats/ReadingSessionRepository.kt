@@ -1,5 +1,6 @@
 package mihon.domain.readingstats
 
+import tachiyomi.domain.manga.model.MangaCover
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -17,6 +18,7 @@ interface ReadingSessionRepository {
 data class ReadingSession(
     val mangaId: Long,
     val title: String,
+    val cover: MangaCover,
     val startedAt: Instant,
     val duration: Duration,
     val pages: Int,
